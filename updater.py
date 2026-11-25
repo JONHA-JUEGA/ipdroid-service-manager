@@ -5,9 +5,8 @@ import urllib.request
 import subprocess
 from tkinter import messagebox
 
-# Cambia esto por tu usuario y repositorio real en GitHub
 URL_VERSION_REMOTA = "https://raw.githubusercontent.com/JONHA-JUEGA/ipdroid-service-manager/main/version.json"
-VERSION_LOCAL = "1.0"  # Recuerda actualizar este número cada vez que compiles una nueva versión local
+VERSION_LOCAL = "1.1"  # Debe coincidir exactamente con la versión actual de tu version.json
 
 def verificar_actualizacion_automatica():
     try:
@@ -18,20 +17,19 @@ def verificar_actualizacion_automatica():
             changelog = data.get("changelog", "Mejoras generales y correcciones.")
             url_descarga = data.get("url_exe")
             
-            if version_remota and version_remota != VERSION_LOCAL:
-                if messagebox.askyesno("Actualización Automática - MiTaFá", 
-                                       f"¡Hay una nueva versión ({version_remota}) disponible!\n\nNovedades:\n{changelog}\n\n¿Deseas actualizar e instalar ahora?"):
+            # Solo avisa si la versión remota es estrictamente MAYOR a la local
+            if version_remota and version_remota > VERSION_LOCAL:
+                if messagebox.askyesno("Actualización Automática - MTF", 
+                                       f"¡Hay una nueva versión ({version_remota}) disponible!\n\nNovedades:\n{changelog}\n\n¿Deseas descargarla e instalar ahora?"):
                     descargar_e_instalar_exe(url_descarga)
     except Exception:
-        pass # Si no hay internet o servidor remoto, la aplicación abre offline sin interrumpir
+        pass
 
 def descargar_e_instalar_exe(url_exe):
     try:
         exe_temporal = "update_temp.exe"
-        # Descarga el nuevo .exe de GitHub en segundo plano
         urllib.request.urlretrieve(url_exe, exe_temporal)
         
-        # Script de Windows por lotes para reemplazar el ejecutable anterior de forma limpia al cerrar
         batch_script = f"""
         @echo off
         timeout /t 2 /nobreak > nul
@@ -42,7 +40,6 @@ def descargar_e_instalar_exe(url_exe):
         with open("update.bat", "w", encoding="utf-8") as b:
             b.write(batch_script)
         
-        # Ejecuta el script de reemplazo y cierra la aplicación actual
         subprocess.Popen("update.bat", shell=True)
         sys.exit()
     except Exception as e:

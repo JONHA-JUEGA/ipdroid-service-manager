@@ -59,7 +59,7 @@ TEMAS_PREDEFINIDOS = {
 
 CONFIG_FILE = "config_mitafa.json"
 DEFAULT_CONFIG = {
-    "nombre_taller": "Mi Taller Fácil (MiTaFá)",
+    "nombre_taller": "MTF - Mi Taller Fácil",
     "subtitulo": "SERVICIO TECNICO Y ACCESORIOS",
     "direccion": "COL. JESUS MARIA",
     "telefono_taller": "44-64-00-83-83",
@@ -83,7 +83,6 @@ DEFAULT_CONFIG = {
     "auto_sku": True,
     "filtro_historial_dias": "Todos",
 
-    # Colores personalizables
     "tema_color": "Matrix Green (#00FF88)",
     "color_acento": "#00FF88",
     "color_hover": "#005522",
@@ -91,7 +90,6 @@ DEFAULT_CONFIG = {
     "color_fondo_panel": "#121212",
     "color_texto": "#e0e0e0",
 
-    # Columnas visibles de inventario
     "inv_cols_visibles": {
         "ID": True,
         "Código": True,
@@ -124,7 +122,7 @@ def guardar_config(cfg):
 class AppMiTaFa(ctk.CTk):
     def __init__(self):
         super().__init__()
-        self.title("MiTaFá (M.T.F.) - Sistema Profesional Matrix Edition")
+        self.title("MTF - Sistema Profesional de Taller y Ventas")
         
         self.cfg = cargar_config()
         registrar_config_callback(lambda: self.cfg)
@@ -137,7 +135,6 @@ class AppMiTaFa(ctk.CTk):
         self.widgets_acento_btn = []
         self.widgets_acento_borde = []
         self.widgets_panel = []
-        self.widgets_app_bg = []
 
         inicializar_bd()
         t = threading.Thread(target=iniciar_servidor, daemon=True)
@@ -153,7 +150,6 @@ class AppMiTaFa(ctk.CTk):
         self.after(2000, verificar_actualizacion_automatica)
         self.protocol("WM_DELETE_WINDOW", self.al_cerrar)
 
-    # --- MOTOR DE TEMAS EN TIEMPO REAL ---
     def reg_acento_texto(self, w):
         self.widgets_acento_texto.append(w)
         return w
@@ -324,7 +320,6 @@ class AppMiTaFa(ctk.CTk):
         self.bind("<F6>", lambda e: self.cambiar_pestana(5))
         self.bind("<F12>", lambda e: self.cobrar_carrito_pos("EFECTIVO"))
 
-    # --- PESTAÑA 1: RECEPCIÓN TALLER ---
     def setup_tab_registro(self, parent):
         main_reg_frame = ctk.CTkFrame(parent, fg_color="transparent")
         main_reg_frame.pack(padx=10, pady=10, fill="both", expand=True)
@@ -517,7 +512,6 @@ class AppMiTaFa(ctk.CTk):
         except Exception as e:
             messagebox.showerror("Error", str(e))
 
-    # --- PESTAÑA 2: POS ACCESORIOS ---
     def setup_tab_pos(self, parent):
         self.reg_acento_texto(ctk.CTkLabel(parent, text="⚡ Punto de Venta de Accesorios [F2] (Cobro con F12)", font=ctk.CTkFont(size=16, weight="bold"))).pack(pady=10)
 
@@ -649,11 +643,9 @@ class AppMiTaFa(ctk.CTk):
         except Exception as e:
             messagebox.showerror("Error", str(e))
 
-    # --- PESTAÑA 3: INVENTARIO PROFESIONAL POS ---
     def setup_tab_inventario(self, parent):
         self.reg_acento_texto(ctk.CTkLabel(parent, text="📦 Control Profesional de Inventario [F3]", font=ctk.CTkFont(size=16, weight="bold"))).pack(pady=6)
 
-        # Barra superior unificada (Formulario + Acciones Excel + Eliminar)
         top_bar = self.reg_panel(ctk.CTkFrame(parent, border_width=1, border_color="#333"))
         top_bar.pack(padx=10, pady=5, fill="x")
 
@@ -681,7 +673,6 @@ class AppMiTaFa(ctk.CTk):
 
         self.reg_acento_btn(ctk.CTkButton(fila_form, text="➕ Agregar", width=95, font=ctk.CTkFont(weight="bold"), command=self.agregar_producto_inv)).pack(side="left", padx=4)
 
-        # Segunda fila superior: Acciones de gestión, Eliminar Seleccionado, Importar/Exportar Excel y Selector de Columnas
         fila_tools = ctk.CTkFrame(top_bar, fg_color="transparent")
         fila_tools.pack(padx=8, pady=(0, 6), fill="x")
 
@@ -691,7 +682,6 @@ class AppMiTaFa(ctk.CTk):
         ctk.CTkButton(fila_tools, text="📤 Exportar Excel / CSV", fg_color="#43a047", hover_color="#2e7d32", text_color="white", width=160, command=self.exportar_inventario_csv).pack(side="left", padx=4)
         ctk.CTkButton(fila_tools, text="⚙️ Columnas", fg_color="#424242", hover_color="#616161", text_color="white", width=110, command=self.abrir_selector_columnas_inv).pack(side="right", padx=4)
 
-        # Tabla centrada con columnas dinámicas
         self.inv_table_frame = ctk.CTkFrame(parent)
         self.inv_table_frame.pack(padx=10, pady=8, fill="both", expand=True)
 
@@ -856,7 +846,7 @@ class AppMiTaFa(ctk.CTk):
         self.cargar_datos_inventario()
 
     def exportar_inventario_csv(self):
-        ruta = filedialog.asksaveasfilename(defaultextension=".csv", filetypes=[("Archivo Excel CSV", "*.csv")], initialfile="Inventario_MiTaFa.csv")
+        ruta = filedialog.asksaveasfilename(defaultextension=".csv", filetypes=[("Archivo Excel CSV", "*.csv")], initialfile="Inventario_MTF.csv")
         if not ruta:
             return
         conn = sqlite3.connect(DB_FILE)
@@ -928,7 +918,6 @@ class AppMiTaFa(ctk.CTk):
 
         ctk.CTkButton(win, text="Aplicar Columnas", fg_color=self.cfg["color_acento"], text_color="black", font=ctk.CTkFont(weight="bold"), command=aplicar_cols).pack(pady=15)
 
-    # --- PESTAÑA 4: HISTORIAL EQUIPOS ---
     def setup_tab_equipos(self, parent):
         self.reg_acento_texto(ctk.CTkLabel(parent, text="📂 Historial de Equipos [F4]", font=ctk.CTkFont(size=16, weight="bold"))).pack(pady=5)
 
@@ -996,7 +985,6 @@ class AppMiTaFa(ctk.CTk):
         messagebox.showinfo("Actualizado", f"Equipo #{ticket_id} actualizado a: {nuevo_estado}")
         self.cargar_datos_equipos()
 
-    # --- PESTAÑA 5: VENTAS Y CORTE ---
     def setup_tab_ventas_hist(self, parent):
         self.reg_acento_texto(ctk.CTkLabel(parent, text="📊 Historial de Ventas y Corte de Caja [F5]", font=ctk.CTkFont(size=16, weight="bold"))).pack(pady=5)
 
@@ -1047,9 +1035,8 @@ class AppMiTaFa(ctk.CTk):
             f"----------------------------------------\n"
             f"💵 TOTAL EN CAJA:  ${total:.2f}"
         )
-        messagebox.showinfo("Corte de Caja MiTaFá", mensaje)
+        messagebox.showinfo("Corte de Caja MTF", mensaje)
 
-    # --- PESTAÑA 6: AJUSTES Y TICKETS ---
     def setup_tab_settings(self, parent):
         self.reg_acento_texto(ctk.CTkLabel(parent, text="⚙️ Centro de Configuración y Ajustes [F6]", font=ctk.CTkFont(size=16, weight="bold"))).pack(pady=5)
 
@@ -1079,7 +1066,6 @@ class AppMiTaFa(ctk.CTk):
             non_local_counter[0] += 1
             return widget
 
-        # 1. 🏢 Negocio
         f_neg = crear_frame_grid_ajuste(sub_negocio)
         cnt_neg = [0]
         self.ent_taller = agregar_ajuste_grid(f_neg, "Nombre del Taller:", ctk.CTkEntry(f_neg, width=320), cnt_neg)
@@ -1110,7 +1096,6 @@ class AppMiTaFa(ctk.CTk):
         chk_graf = ctk.CTkCheckBox(f_neg, text="Imprimir logotipo gráfico en tickets térmicos", variable=self.chk_grafico_var)
         chk_graf.grid(row=cnt_neg[0], column=0, columnspan=2, padx=8, pady=10)
 
-        # 2. 🎨 Tema y Colores (Con aplicación inmediata y selector individual)
         f_tema = crear_frame_grid_ajuste(sub_tema)
         cnt_tema = [0]
         opciones_temas = list(TEMAS_PREDEFINIDOS.keys()) + ["Personalizado"]
@@ -1136,7 +1121,6 @@ class AppMiTaFa(ctk.CTk):
 
         ctk.CTkLabel(f_tema, text="Los cambios de color se aplican al momento. Pulsa 'Guardar Configuración' abajo para conservarlos.", text_color="gray").grid(row=cnt_tema[0], column=0, columnspan=2, pady=10)
 
-        # 3. 🎫 Ticket Taller
         f_tt = crear_frame_grid_ajuste(sub_ticket_taller)
         cnt_tt = [0]
         ctk.CTkLabel(f_tt, text="Política y Garantía (Ticket de Taller):", font=ctk.CTkFont(weight="bold")).grid(row=cnt_tt[0], column=0, columnspan=2, pady=5)
@@ -1160,7 +1144,6 @@ class AppMiTaFa(ctk.CTk):
         chk_cj_t = ctk.CTkCheckBox(f_tt, text="Abrir cajón de dinero automáticamente al registrar taller", variable=self.chk_caja_taller_var)
         chk_cj_t.grid(row=cnt_tt[0], column=0, columnspan=2, pady=10)
 
-        # 4. 🎫 Ticket POS
         f_tp = crear_frame_grid_ajuste(sub_ticket_pos)
         cnt_tp = [0]
         ctk.CTkLabel(f_tp, text="Política de Cambios (Ticket Accesorios POS):", font=ctk.CTkFont(weight="bold")).grid(row=cnt_tp[0], column=0, columnspan=2, pady=5)
@@ -1183,7 +1166,6 @@ class AppMiTaFa(ctk.CTk):
         chk_cj_p = ctk.CTkCheckBox(f_tp, text="Abrir cajón de dinero automáticamente al cobrar POS", variable=self.chk_caja_pos_var)
         chk_cj_p.grid(row=cnt_tp[0], column=0, columnspan=2, pady=10)
 
-        # 5. 📥 Recepción
         f_rec = crear_frame_grid_ajuste(sub_recepcion)
         cnt_rec = [0]
         self.combo_def_tipo = ctk.CTkComboBox(f_rec, values=["CELULAR", "CONSOLA", "LAPTOP / PC", "TABLET / IPAD"], width=300)
@@ -1194,14 +1176,12 @@ class AppMiTaFa(ctk.CTk):
         self.combo_def_marca.set(self.cfg.get("def_marca", "SAMSUNG"))
         agregar_ajuste_grid(f_rec, "Marca Predeterminada:", self.combo_def_marca, cnt_rec)
 
-        # 6. ⚡ POS Carrito
         f_pos_aj = crear_frame_grid_ajuste(sub_pos_ajustes)
         cnt_paj = [0]
         self.chk_escaner_var = ctk.BooleanVar(value=self.cfg.get("modo_escaner_rapido", True))
         chk_esc = ctk.CTkCheckBox(f_pos_aj, text="Habilitar enfoque rápido en buscador de inventario POS", variable=self.chk_escaner_var)
         chk_esc.grid(row=cnt_paj[0], column=0, columnspan=2, pady=10)
 
-        # 7. 📦 Inventario
         f_inv = crear_frame_grid_ajuste(sub_inventario)
         cnt_inv = [0]
         self.ent_stock_bajo = ctk.CTkEntry(f_inv, width=300)
@@ -1215,7 +1195,6 @@ class AppMiTaFa(ctk.CTk):
 
         ctk.CTkButton(f_inv, text="⚙️ Configurar Columnas Visibles de Inventario", command=self.abrir_selector_columnas_inv).grid(row=cnt_inv[0], column=0, columnspan=2, pady=8)
 
-        # 8. 📂 Historial
         f_hist = crear_frame_grid_ajuste(sub_historial)
         cnt_hist = [0]
         self.combo_filtro_dias = ctk.CTkComboBox(f_hist, values=["Todos", "Hoy", "Últimos 7 días", "Último Mes"], width=300)
@@ -1272,7 +1251,7 @@ class AppMiTaFa(ctk.CTk):
 
         guardar_config(self.cfg)
         self.aplicar_tema_en_vivo()
-        messagebox.showinfo("Guardado", "¡Ajustes y colores de MiTaFá guardados correctamente!")
+        messagebox.showinfo("Guardado", "¡Ajustes y colores de MTF guardados correctamente!")
 
     def al_cerrar(self):
         self.cfg["window_geometry"] = self.geometry()
