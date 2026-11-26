@@ -8,7 +8,7 @@ from tkinter import messagebox, ttk, filedialog, colorchooser
 import customtkinter as ctk
 import win32print
 import qrcode
-from PIL import Image, ImageTk
+from PIL import Image, ImageTk, ImageOps
 from datetime import datetime
 
 from database import inicializar_bd, DB_FILE, guardar_ticket_bd, registrar_venta_bd
@@ -118,6 +118,22 @@ def cargar_config():
 def guardar_config(cfg):
     with open(CONFIG_FILE, "w", encoding="utf-8") as f:
         json.dump(cfg, f, indent=4, ensure_ascii=False)
+
+class VentanaModalCentrada(ctk.CTkToplevel):
+    def __init__(self, parent, titulo, ancho=420, alto=250):
+        super().__init__(parent)
+        self.title(titulo)
+        self.geometry(f"{ancho}x{alto}")
+        self.resizable(False, False)
+        self.grab_set()
+        
+        self.update_idletasks()
+        x = parent.winfo_x() + (parent.winfo_width() // 2) - (ancho // 2)
+        y = parent.winfo_y() + (parent.winfo_height() // 2) - (alto // 2)
+        self.geometry(f"+{x}+{y}")
+        
+        cfg_actual = parent.cfg if hasattr(parent, "cfg") else cargar_config()
+        self.configure(fg_color=cfg_actual.get("color_fondo_app", "#080808"))
 
 class AppMiTaFa(ctk.CTk):
     def __init__(self):
@@ -318,7 +334,7 @@ class AppMiTaFa(ctk.CTk):
         self.bind("<F4>", lambda e: self.cambiar_pestana(3))
         self.bind("<F5>", lambda e: self.cambiar_pestana(4))
         self.bind("<F6>", lambda e: self.cambiar_pestana(5))
-        self.bind("<F12>", lambda e: self.cobrar_carrito_pos("EFECTIVO"))
+        self.bind("<F12>", lambda e: self.cobrar_carrito_pos("EFECTIVO") or "break")
 
     def setup_tab_registro(self, parent):
         main_reg_frame = ctk.CTkFrame(parent, fg_color="transparent")
@@ -346,8 +362,17 @@ class AppMiTaFa(ctk.CTk):
             fila += 1
             return widget
 
-        self.entries["cliente"] = agregar_campo_grid("Cliente / Dueño:", ctk.CTkEntry(grid_container, width=300))
-        self.entries["telefono"] = agregar_campo_grid("Teléfono:", ctk.CTkEntry(grid_container, width=300))
+        ent_cliente = ctk.CTkEntry(grid_container, width=300)
+        ent_telefono = ctk.CTkEntry(grid_container, width=300)
+        ent_modelo = ctk.CTkEntry(grid_container, width=300)
+        ent_clave = ctk.CTkEntry(grid_container, width=300, placeholder_text="Desbloqueo del equipo")
+
+        ent_cliente.bind("<Return>", lambda e: ent_telefono.focus())
+        ent_telefono.bind("<Return>", lambda e: ent_modelo.focus())
+        ent_modelo.bind("<Return>", lambda e: ent_clave.focus())
+
+        self.entries["cliente"] = agregar_campo_grid("Cliente / Dueño:", ent_cliente)
+        self.entries["telefono"] = agregar_campo_grid("Teléfono:", ent_telefono)
         
         self.combo_tipo = ctk.CTkComboBox(grid_container, values=["CELULAR", "CONSOLA", "LAPTOP / PC", "TABLET / IPAD", "OTRO"], width=300)
         self.combo_tipo.set(self.cfg.get("def_tipo_equipo", "CELULAR"))
@@ -357,8 +382,8 @@ class AppMiTaFa(ctk.CTk):
         self.combo_marca.set(self.cfg.get("def_marca", "SAMSUNG"))
         self.entries["marca"] = agregar_campo_grid("Marca:", self.combo_marca)
 
-        self.entries["modelo"] = agregar_campo_grid("Modelo:", ctk.CTkEntry(grid_container, width=300))
-        self.entries["clave"] = agregar_campo_grid("Contraseña / PIN:", ctk.CTkEntry(grid_container, width=300, placeholder_text="Desbloqueo del equipo"))
+        self.entries["modelo"] = agregar_campo_grid("Modelo:", ent_modelo)
+        self.entries["clave"] = agregar_campo_grid("Contraseña / PIN:", ent_clave)
 
         lbl_falla = self.reg_acento_texto(ctk.CTkLabel(grid_container, text="🛠️ Fallas / Refacciones:", font=ctk.CTkFont(weight="bold"), anchor="e"))
         lbl_falla.grid(row=fila, column=0, padx=8, pady=5, sticky="ne")
@@ -388,11 +413,16 @@ class AppMiTaFa(ctk.CTk):
 
         ctk.CTkButton(rep_box, text="❌ Quitar Seleccionado", fg_color="#ff5252", height=24, command=self.quitar_reparacion_taller).pack(anchor="e", padx=5, pady=2)
 
-        self.entries["costo"] = agregar_campo_grid("Costo Total ($):", ctk.CTkEntry(grid_container, width=300))
-        self.entries["costo"].insert(0, "0.00")
+        ent_costo = ctk.CTkEntry(grid_container, width=300)
+        ent_costo.insert(0, "0.00")
+        ent_costo.bind("<FocusIn>", lambda e: ent_costo.delete(0, 'end') if ent_costo.get() == "0.00" else None)
 
-        self.entries["anticipo"] = agregar_campo_grid("Anticipo ($):", ctk.CTkEntry(grid_container, width=300))
-        self.entries["anticipo"].insert(0, "0.00")
+        ent_anticipo = ctk.CTkEntry(grid_container, width=300)
+        ent_anticipo.insert(0, "0.00")
+        ent_anticipo.bind("<FocusIn>", lambda e: ent_anticipo.delete(0, 'end') if ent_anticipo.get() == "0.00" else None)
+
+        self.entries["costo"] = agregar_campo_grid("Costo Total ($):", ent_costo)
+        self.entries["anticipo"] = agregar_campo_grid("Anticipo ($):", ent_anticipo)
 
         self.combo_pago_ant = ctk.CTkComboBox(grid_container, values=["EFECTIVO", "TARJETA"], width=300)
         self.combo_pago_ant.set("EFECTIVO")
@@ -401,24 +431,18 @@ class AppMiTaFa(ctk.CTk):
         self.reg_acento_btn(ctk.CTkButton(left_frame, text="🖨️ REGISTRAR E IMPRIMIR TICKET", font=ctk.CTkFont(weight="bold", size=14), height=45, command=self.enviar_registro_manual)).pack(padx=15, pady=10, fill="x")
 
         right_frame = self.reg_panel(ctk.CTkFrame(main_reg_frame, border_color="#333", border_width=1))
-        right_frame.pack(side="right", fill="both", expand=False, padx=5, pady=5, ipadx=20)
+        right_frame.pack(side="right", fill="both", expand=False, padx=5, pady=5, ipadx=10)
 
-        self.reg_acento_texto(ctk.CTkLabel(right_frame, text="📱 Acceso Móvil Taller", font=ctk.CTkFont(size=15, weight="bold"))).pack(pady=10)
-        ctk.CTkLabel(right_frame, text="Escanea para registrar desde cel:", font=ctk.CTkFont(size=12)).pack(pady=2)
-
-        ip = obtener_ip_local()
-        url = f"http://{ip}:5000"
-        self.reg_acento_texto(ctk.CTkLabel(right_frame, text=url, font=ctk.CTkFont(size=12, underline=True))).pack(pady=2)
-
-        qr = qrcode.QRCode(box_size=4, border=2)
-        qr.add_data(url)
+        self.reg_acento_texto(ctk.CTkLabel(right_frame, text="📱 QR Recepción Taller", font=ctk.CTkFont(size=14, weight="bold"))).pack(pady=5)
+        
+        url_taller = f"http://{obtener_ip_local()}:5000/registro-taller"
+        qr = qrcode.QRCode(box_size=3, border=1)
+        qr.add_data(url_taller)
         qr.make(fit=True)
-        img_qr = qr.make_image(fill_color="black", back_color="white")
-        img_qr.save("temp_qr.png")
-
-        self.qr_img_tk = ImageTk.PhotoImage(Image.open("temp_qr.png"))
-        ctk.CTkLabel(right_frame, image=self.qr_img_tk, text="").pack(pady=10)
-        ctk.CTkLabel(right_frame, text="Uso exclusivo del personal", text_color="gray", font=ctk.CTkFont(size=11)).pack(pady=5)
+        qr.make_image(fill_color="black", back_color="white").save("temp_qr_taller.png")
+        self.qr_taller_tk = ImageTk.PhotoImage(Image.open("temp_qr_taller.png"))
+        ctk.CTkLabel(right_frame, image=self.qr_taller_tk, text="").pack(pady=5)
+        ctk.CTkLabel(right_frame, text="Escanea para Recepción", text_color="gray", font=ctk.CTkFont(size=10)).pack(pady=2)
 
     def agregar_reparacion_taller(self):
         concepto = self.combo_reparacion.get()
@@ -496,7 +520,11 @@ class AppMiTaFa(ctk.CTk):
                 "abrir_caja": self.cfg.get("abrir_caja_taller", False)
             }
             imprimir_ticket_termico(datos, ticket_id, cfg_taller, enlace_qr)
-            messagebox.showinfo("Éxito", f"¡Orden Taller #{ticket_id} impresa!\nRestante: ${restante:.2f}")
+            
+            win_ok = VentanaModalCentrada(self, "Registro Exitoso", 400, 200)
+            ctk.CTkLabel(win_ok, text=f"¡Orden Taller #{ticket_id} impresa!", font=ctk.CTkFont(size=15, weight="bold"), text_color=self.cfg["color_acento"]).pack(pady=20)
+            ctk.CTkLabel(win_ok, text=f"Restante a cobrar al entregar: ${restante:.2f}", font=ctk.CTkFont(size=13)).pack(pady=5)
+            ctk.CTkButton(win_ok, text="Aceptar", fg_color=self.cfg["color_acento"], text_color="black", font=ctk.CTkFont(weight="bold"), command=win_ok.destroy).pack(pady=15)
             
             self.entries["cliente"].delete(0, 'end')
             self.entries["telefono"].delete(0, 'end')
@@ -524,10 +552,25 @@ class AppMiTaFa(ctk.CTk):
         ctk.CTkLabel(left_pos, text="Seleccionar del Inventario", font=ctk.CTkFont(weight="bold")).pack(pady=10)
         
         self.combo_pos_inv = ctk.CTkComboBox(left_pos, values=["Sin productos"], width=320)
-        self.combo_pos_inv.pack(pady=10)
-        self.actualizar_combo_pos()
+        self.combo_pos_inv.pack(pady=5)
+        self.combo_pos_inv.bind("<Return>", lambda e: self.agregar_al_carrito())
 
-        self.reg_acento_btn(ctk.CTkButton(left_pos, text="➕ Agregar al Carrito", font=ctk.CTkFont(weight="bold"), command=self.agregar_al_carrito)).pack(pady=10)
+        cant_frame = ctk.CTkFrame(left_pos, fg_color="transparent")
+        cant_frame.pack(pady=5)
+        ctk.CTkLabel(cant_frame, text="Cantidad:").pack(side="left", padx=5)
+        self.ent_cant_pos = ctk.CTkEntry(cant_frame, width=80)
+        self.ent_cant_pos.insert(0, "1")
+        self.ent_cant_pos.pack(side="left", padx=5)
+        self.ent_cant_pos.bind("<FocusIn>", lambda e: self.ent_cant_pos.delete(0, 'end') if self.ent_cant_pos.get() == "1" else None)
+
+        self.reg_acento_btn(ctk.CTkButton(left_pos, text="➕ Agregar al Carrito", font=ctk.CTkFont(weight="bold"), command=self.agregar_al_carrito)).pack(pady=5)
+
+        self.reg_acento_texto(ctk.CTkLabel(left_pos, text="Catálogo Visual Rápido (Toca o haz clic para vender):", font=ctk.CTkFont(size=12, weight="bold"))).pack(pady=(10, 2), anchor="w", padx=10)
+        
+        self.grid_productos_pos = ctk.CTkScrollableFrame(left_pos, fg_color="#141414", height=300)
+        self.grid_productos_pos.pack(padx=10, pady=5, fill="both", expand=True)
+
+        self.actualizar_combo_pos()
 
         right_pos = self.reg_acento_borde(ctk.CTkFrame(pos_main, border_width=1, width=450))
         right_pos.pack(side="right", fill="both", expand=False, padx=5, pady=5, ipadx=10)
@@ -554,36 +597,110 @@ class AppMiTaFa(ctk.CTk):
     def actualizar_combo_pos(self):
         conn = sqlite3.connect(DB_FILE)
         cursor = conn.cursor()
-        cursor.execute("SELECT nombre, precio FROM inventario")
+        cursor.execute("SELECT id, nombre, precio, foto_path, stock FROM inventario")
         self.inventario_cache = cursor.fetchall()
         conn.close()
-        prods_nombres = [row[0] for row in self.inventario_cache]
+        
+        prods_nombres = [row[1] for row in self.inventario_cache]
         self.combo_pos_inv.configure(values=prods_nombres if prods_nombres else ["Sin productos"])
         if prods_nombres:
             self.combo_pos_inv.set(prods_nombres[0])
+            
+        self.actualizar_grid_visual_pos()
+
+    def actualizar_grid_visual_pos(self):
+        for w in self.grid_productos_pos.winfo_children():
+            w.destroy()
+
+        if not self.inventario_cache:
+            ctk.CTkLabel(self.grid_productos_pos, text="No hay productos en inventario", text_color="gray").pack(pady=20)
+            return
+
+        fila_actual = None
+        for i, prod in enumerate(self.inventario_cache):
+            prod_id, nombre, precio, foto_path, stock = prod
+            
+            if i % 3 == 0:
+                fila_actual = ctk.CTkFrame(self.grid_productos_pos, fg_color="transparent")
+                fila_actual.pack(fill="x", anchor="w", pady=4)
+
+            card = ctk.CTkFrame(fila_actual, fg_color="#1e1e1e", border_color="#333", border_width=1, corner_radius=6, width=120, height=110)
+            card.pack(side="left", padx=5)
+            card.pack_propagate(False)
+
+            img_ctk = None
+            if foto_path and os.path.exists(foto_path):
+                try:
+                    pil_img = Image.open(foto_path)
+                    pil_img = ImageOps.exif_transpose(pil_img)
+                    img_ctk = ctk.CTkImage(light_image=pil_img, dark_image=pil_img, size=(45, 45))
+                except:
+                    pass
+
+            if img_ctk:
+                lbl_img = ctk.CTkLabel(card, image=img_ctk, text="")
+                lbl_img.image = img_ctk 
+                lbl_img.pack(pady=(6, 2))
+            else:
+                ctk.CTkLabel(card, text="📦", font=ctk.CTkFont(size=20)).pack(pady=(6, 2))
+
+            nombre_corto = (nombre[:12] + '..') if len(nombre) > 12 else nombre
+            ctk.CTkLabel(card, text=nombre_corto, font=ctk.CTkFont(size=11, weight="bold")).pack()
+            ctk.CTkLabel(card, text=f"${precio:.2f}", font=ctk.CTkFont(size=11), text_color=self.cfg["color_acento"]).pack()
+
+            def al_entrar(e, c=card):
+                c.configure(fg_color="#2b2b2b", border_color=self.cfg["color_acento"])
+            def al_salir(e, c=card):
+                c.configure(fg_color="#1e1e1e", border_color="#333")
+
+            def hacer_click_card(n=nombre):
+                self.combo_pos_inv.set(n)
+                self.agregar_al_carrito()
+
+            card.bind("<Enter>", al_entrar)
+            card.bind("<Leave>", al_salir)
+            card.bind("<Button-1>", lambda e, n=nombre: hacer_click_card(n))
+            for child in card.winfo_children():
+                child.bind("<Enter>", al_entrar)
+                child.bind("<Leave>", al_salir)
+                child.bind("<Button-1>", lambda e, n=nombre: hacer_click_card(n))
 
     def agregar_al_carrito(self):
         prod_sel = self.combo_pos_inv.get()
         if not prod_sel or prod_sel == "Sin productos":
             return
         
+        try:
+            cantidad_a_agregar = int(self.ent_cant_pos.get().strip() or 1)
+            if cantidad_a_agregar <= 0:
+                cantidad_a_agregar = 1
+        except ValueError:
+            cantidad_a_agregar = 1
+        
         precio_prod = 0.0
         for p in self.inventario_cache:
-            if p[0] == prod_sel:
-                precio_prod = p[1]
+            if p[1] == prod_sel:
+                precio_prod = p[2]
                 break
 
         encontrado = False
         for item in self.carrito_pos:
             if item['nombre'] == prod_sel:
-                item['cantidad'] += 1
+                item['cantidad'] += cantidad_a_agregar
                 item['subtotal'] = item['cantidad'] * item['precio']
                 encontrado = True
                 break
         
         if not encontrado:
-            self.carrito_pos.append({"nombre": prod_sel, "precio": precio_prod, "cantidad": 1, "subtotal": precio_prod})
+            self.carrito_pos.append({
+                "nombre": prod_sel, 
+                "precio": precio_prod, 
+                "cantidad": cantidad_a_agregar, 
+                "subtotal": cantidad_a_agregar * precio_prod
+            })
 
+        self.ent_cant_pos.delete(0, 'end')
+        self.ent_cant_pos.insert(0, "1")
         self.actualizar_vista_carrito()
 
     def quitar_del_carrito(self):
@@ -613,20 +730,42 @@ class AppMiTaFa(ctk.CTk):
         total_venta = sum(item['subtotal'] for item in self.carrito_pos)
 
         if metodo == "EFECTIVO":
-            dialog = ctk.CTkInputDialog(text=f"Total a cobrar: ${total_venta:.2f}\nIngrese efectivo recibido:", title="Cobro Efectivo")
-            recibido_str = dialog.get_input()
-            if not recibido_str:
+            win_cobro = VentanaModalCentrada(self, "Cobro en Efectivo", 400, 220)
+            ctk.CTkLabel(win_cobro, text=f"Total a pagar: ${total_venta:.2f}", font=ctk.CTkFont(size=16, weight="bold"), text_color=self.cfg["color_acento"]).pack(pady=15)
+            ctk.CTkLabel(win_cobro, text="Ingrese efectivo recibido del cliente:", font=ctk.CTkFont(size=13)).pack(pady=5)
+            
+            ent_rec = ctk.CTkEntry(win_cobro, width=200, font=ctk.CTkFont(size=14))
+            ent_rec.pack(pady=10)
+            ent_rec.focus()
+
+            resultado_cobro = {"recibido": None}
+
+            def procesar_cobro(e=None):
+                try:
+                    rec = float(ent_rec.get().strip())
+                    if rec < total_venta:
+                        messagebox.showerror("Error", "El efectivo recibido es menor al total.")
+                        return
+                    resultado_cobro["recibido"] = rec
+                    win_cobro.destroy()
+                except ValueError:
+                    messagebox.showerror("Error", "Ingrese una cantidad numérica válida.")
+
+            ent_rec.bind("<Return>", procesar_cobro)
+            ctk.CTkButton(win_cobro, text="Confirmar Cobro", fg_color=self.cfg["color_acento"], text_color="black", font=ctk.CTkFont(weight="bold"), command=procesar_cobro).pack(pady=10)
+            
+            self.wait_window(win_cobro)
+            if resultado_cobro["recibido"] is None:
                 return
-            try:
-                recibido = float(recibido_str)
-                if recibido < total_venta:
-                    messagebox.showerror("Error", "El efectivo recibido es menor al total.")
-                    return
-                cambio = recibido - total_venta
-                messagebox.showinfo("Cambio Exacto", f"CAMBIO A ENTREGAR:\n\n${cambio:.2f}")
-            except ValueError:
-                messagebox.showerror("Error", "Cantidad inválida.")
-                return
+            
+            recibido = resultado_cobro["recibido"]
+            cambio = recibido - total_venta
+
+            win_cambio = VentanaModalCentrada(self, "Cambio a Entregar", 400, 200)
+            ctk.CTkLabel(win_cambio, text="CAMBIO A ENTREGAR:", font=ctk.CTkFont(size=14, weight="bold")).pack(pady=10)
+            ctk.CTkLabel(win_cambio, text=f"${cambio:.2f}", font=ctk.CTkFont(size=26, weight="bold"), text_color=self.cfg["color_acento"]).pack(pady=5)
+            ctk.CTkButton(win_cambio, text="Imprimir y Finalizar", fg_color=self.cfg["color_acento"], text_color="black", font=ctk.CTkFont(weight="bold"), command=win_cambio.destroy).pack(pady=15)
+            self.wait_window(win_cambio)
 
         try:
             cfg_pos = {
@@ -636,8 +775,12 @@ class AppMiTaFa(ctk.CTk):
                 "abrir_caja": self.cfg.get("abrir_caja_pos", True)
             }
             imprimir_ticket_venta(self.carrito_pos, total_venta, metodo, cfg_pos)
-            registrar_venta_bd(", ".join([i['nombre'] for i in self.carrito_pos]), total_venta, metodo)
-            messagebox.showinfo("Éxito", f"¡Venta cobrada e impresa por ${total_venta:.2f}!")
+            registrar_venta_bd(", ".join([f"{i['cantidad']}x {i['nombre']}" for i in self.carrito_pos]), total_venta, metodo)
+            
+            win_exito = VentanaModalCentrada(self, "Venta Exitosa", 400, 180)
+            ctk.CTkLabel(win_exito, text=f"¡Venta cobrada e impresa por ${total_venta:.2f}!", font=ctk.CTkFont(size=14, weight="bold"), text_color=self.cfg["color_acento"]).pack(pady=20)
+            ctk.CTkButton(win_exito, text="Aceptar", fg_color=self.cfg["color_acento"], text_color="black", font=ctk.CTkFont(weight="bold"), command=win_exito.destroy).pack(pady=10)
+            
             self.carrito_pos.clear()
             self.actualizar_vista_carrito()
         except Exception as e:
@@ -646,8 +789,14 @@ class AppMiTaFa(ctk.CTk):
     def setup_tab_inventario(self, parent):
         self.reg_acento_texto(ctk.CTkLabel(parent, text="📦 Control Profesional de Inventario [F3]", font=ctk.CTkFont(size=16, weight="bold"))).pack(pady=6)
 
-        top_bar = self.reg_panel(ctk.CTkFrame(parent, border_width=1, border_color="#333"))
-        top_bar.pack(padx=10, pady=5, fill="x")
+        inv_main_split = ctk.CTkFrame(parent, fg_color="transparent")
+        inv_main_split.pack(padx=10, pady=5, fill="both", expand=True)
+
+        left_inv_pane = ctk.CTkFrame(inv_main_split, fg_color="transparent")
+        left_inv_pane.pack(side="left", fill="both", expand=True, padx=2)
+
+        top_bar = self.reg_panel(ctk.CTkFrame(left_inv_pane, border_width=1, border_color="#333"))
+        top_bar.pack(fill="x", pady=2)
 
         fila_form = ctk.CTkFrame(top_bar, fg_color="transparent")
         fila_form.pack(padx=8, pady=6, fill="x")
@@ -655,35 +804,59 @@ class AppMiTaFa(ctk.CTk):
         self.inv_codigo = ctk.CTkEntry(fila_form, placeholder_text="Código / SKU", width=120)
         self.inv_codigo.pack(side="left", padx=4)
 
-        self.inv_nombre = ctk.CTkEntry(fila_form, placeholder_text="Nombre del Producto", width=220)
+        self.inv_nombre = ctk.CTkEntry(fila_form, placeholder_text="Nombre del Producto", width=200)
         self.inv_nombre.pack(side="left", padx=4)
 
-        self.inv_categoria = ctk.CTkComboBox(fila_form, values=["MICAS", "FUNDAS", "CARGADORES", "CABLES / AUDIFONOS", "REFACCIONES", "GENERAL"], width=150)
+        self.inv_categoria = ctk.CTkComboBox(fila_form, values=["MICAS", "FUNDAS", "CARGADORES", "CABLES / AUDIFONOS", "REFACCIONES", "GENERAL"], width=140)
         self.inv_categoria.set("GENERAL")
         self.inv_categoria.pack(side="left", padx=4)
 
-        self.inv_costo = ctk.CTkEntry(fila_form, placeholder_text="Costo ($)", width=85)
+        self.inv_costo = ctk.CTkEntry(fila_form, placeholder_text="Costo ($)", width=75)
         self.inv_costo.pack(side="left", padx=4)
 
-        self.inv_precio = ctk.CTkEntry(fila_form, placeholder_text="Precio ($)", width=85)
+        self.inv_precio = ctk.CTkEntry(fila_form, placeholder_text="Precio ($)", width=75)
         self.inv_precio.pack(side="left", padx=4)
 
-        self.inv_stock = ctk.CTkEntry(fila_form, placeholder_text="Stock", width=70)
+        self.inv_stock = ctk.CTkEntry(fila_form, placeholder_text="Stock", width=60)
         self.inv_stock.pack(side="left", padx=4)
 
-        self.reg_acento_btn(ctk.CTkButton(fila_form, text="➕ Agregar", width=95, font=ctk.CTkFont(weight="bold"), command=self.agregar_producto_inv)).pack(side="left", padx=4)
+        self.reg_acento_btn(ctk.CTkButton(fila_form, text="➕ Agregar", width=85, font=ctk.CTkFont(weight="bold"), command=self.agregar_producto_inv)).pack(side="left", padx=4)
 
         fila_tools = ctk.CTkFrame(top_bar, fg_color="transparent")
         fila_tools.pack(padx=8, pady=(0, 6), fill="x")
 
-        ctk.CTkButton(fila_tools, text="🗑️ Eliminar Seleccionado", fg_color="#ff5252", hover_color="#c62828", text_color="white", width=165, command=self.eliminar_producto_inv).pack(side="left", padx=4)
-        ctk.CTkButton(fila_tools, text="✏️ Editar Seleccionado", fg_color="#2979ff", hover_color="#1565c0", text_color="white", width=155, command=self.editar_producto_inv).pack(side="left", padx=4)
-        ctk.CTkButton(fila_tools, text="📥 Importar Excel / CSV", fg_color="#00897b", hover_color="#00695c", text_color="white", width=160, command=self.importar_inventario_csv).pack(side="left", padx=4)
-        ctk.CTkButton(fila_tools, text="📤 Exportar Excel / CSV", fg_color="#43a047", hover_color="#2e7d32", text_color="white", width=160, command=self.exportar_inventario_csv).pack(side="left", padx=4)
-        ctk.CTkButton(fila_tools, text="⚙️ Columnas", fg_color="#424242", hover_color="#616161", text_color="white", width=110, command=self.abrir_selector_columnas_inv).pack(side="right", padx=4)
+        ctk.CTkButton(fila_tools, text="🗑️ Eliminar", fg_color="#ff5252", hover_color="#c62828", text_color="white", width=130, command=self.eliminar_producto_inv).pack(side="left", padx=4)
+        ctk.CTkButton(fila_tools, text="✏️ Editar", fg_color="#2979ff", hover_color="#1565c0", text_color="white", width=120, command=self.editar_producto_inv).pack(side="left", padx=4)
+        ctk.CTkButton(fila_tools, text="📥 Importar", fg_color="#00897b", hover_color="#00695c", text_color="white", width=120, command=self.importar_inventario_csv).pack(side="left", padx=4)
+        ctk.CTkButton(fila_tools, text="📤 Exportar", fg_color="#43a047", hover_color="#2e7d32", text_color="white", width=120, command=self.exportar_inventario_csv).pack(side="left", padx=4)
+        ctk.CTkButton(fila_tools, text="⚙️ Columnas", fg_color="#424242", hover_color="#616161", text_color="white", width=100, command=self.abrir_selector_columnas_inv).pack(side="right", padx=4)
 
-        self.inv_table_frame = ctk.CTkFrame(parent)
-        self.inv_table_frame.pack(padx=10, pady=8, fill="both", expand=True)
+        self.inv_table_frame = ctk.CTkFrame(left_inv_pane)
+        self.inv_table_frame.pack(pady=5, fill="both", expand=True)
+
+        right_qr_pane = self.reg_panel(ctk.CTkFrame(inv_main_split, border_color="#333", border_width=1, width=220))
+        right_qr_pane.pack(side="right", fill="y", padx=5, pady=2)
+        right_qr_pane.pack_propagate(False)
+
+        self.reg_acento_texto(ctk.CTkLabel(right_qr_pane, text="📱 Códigos QR Móviles", font=ctk.CTkFont(size=13, weight="bold"))).pack(pady=8)
+
+        ctk.CTkLabel(right_qr_pane, text="Alta de Inventario:", font=ctk.CTkFont(size=11)).pack()
+        url_inv = f"http://{obtener_ip_local()}:5000/inventario-movil"
+        qr1 = qrcode.QRCode(box_size=3, border=1)
+        qr1.add_data(url_inv)
+        qr1.make(fit=True)
+        qr1.make_image(fill_color="black", back_color="white").save("temp_qr_inv.png")
+        self.qr_inv_tk = ImageTk.PhotoImage(Image.open("temp_qr_inv.png"))
+        ctk.CTkLabel(right_qr_pane, image=self.qr_inv_tk, text="").pack(pady=2)
+
+        ctk.CTkLabel(right_qr_pane, text="Entrada Stock (Escáner):", font=ctk.CTkFont(size=11), text_color="#FFB300").pack(pady=(10, 0))
+        url_stock = f"http://{obtener_ip_local()}:5000/stock-movil"
+        qr2 = qrcode.QRCode(box_size=3, border=1)
+        qr2.add_data(url_stock)
+        qr2.make(fit=True)
+        qr2.make_image(fill_color="black", back_color="white").save("temp_qr_stock.png")
+        self.qr_stock_tk = ImageTk.PhotoImage(Image.open("temp_qr_stock.png"))
+        ctk.CTkLabel(right_qr_pane, image=self.qr_stock_tk, text="").pack(pady=2)
 
         self.construir_tabla_inventario()
         self.cargar_datos_inventario()
@@ -700,20 +873,21 @@ class AppMiTaFa(ctk.CTk):
         self.columnas_inv_actuales = columnas_activas
 
         anchos = {
-            "ID": 60,
-            "Código": 120,
-            "Producto": 280,
-            "Categoría": 140,
-            "Costo": 100,
-            "Precio": 100,
-            "Stock": 80
+            "ID": 50,
+            "Código": 110,
+            "Producto": 240,
+            "Categoría": 130,
+            "Costo": 90,
+            "Precio": 90,
+            "Stock": 70
         }
 
-        self.tree_inv = ttk.Treeview(self.inv_table_frame, columns=columnas_activas, show="headings", height=14)
+        self.tree_inv = ttk.Treeview(self.inv_table_frame, columns=columnas_activas, show="headings", height=13)
         for col in columnas_activas:
             self.tree_inv.heading(col, text=col, anchor="center")
-            self.tree_inv.column(col, width=anchos.get(col, 110), anchor="center")
+            self.tree_inv.column(col, width=anchos.get(col, 100), anchor="center")
 
+        self.tree_inv.bind("<Double-1>", lambda e: self.editar_producto_inv())
         self.tree_inv.pack(side="left", fill="both", expand=True)
 
     def cargar_datos_inventario(self):
@@ -760,6 +934,14 @@ class AppMiTaFa(ctk.CTk):
 
         conn = sqlite3.connect(DB_FILE)
         cursor = conn.cursor()
+        
+        if cod:
+            cursor.execute("SELECT id FROM inventario WHERE codigo = ?", (cod,))
+            if cursor.fetchone():
+                if not messagebox.askyesno("Código Duplicado", f"El código/QR '{cod}' ya está registrado.\n¿Deseas agregarlo de todos modos?"):
+                    conn.close()
+                    return
+
         cursor.execute("INSERT INTO inventario (codigo, nombre, categoria, costo_compra, precio, stock) VALUES (?, ?, ?, ?, ?, ?)",
                        (cod, nom, cat, costo, precio, stock))
         conn.commit()
@@ -782,29 +964,82 @@ class AppMiTaFa(ctk.CTk):
 
         conn = sqlite3.connect(DB_FILE)
         cursor = conn.cursor()
-        cursor.execute("SELECT codigo, nombre, categoria, costo_compra, precio, stock FROM inventario WHERE id = ?", (prod_id,))
+        cursor.execute("SELECT codigo, nombre, categoria, costo_compra, precio, stock, foto_path FROM inventario WHERE id = ?", (prod_id,))
         prod = cursor.fetchone()
         conn.close()
         if not prod:
             return
 
-        win = ctk.CTkToplevel(self)
-        win.title(f"Editar Producto #{prod_id}")
-        win.geometry("400x360")
-        win.grab_set()
+        win = VentanaModalCentrada(self, f"Editar Producto #{prod_id}", 460, 520)
 
         campos = {}
-        etiquetas = [("Código / SKU:", prod[0] or ""), ("Producto:", prod[1] or ""), ("Categoría:", prod[2] or "GENERAL"),
-                     ("Costo Compra ($):", str(prod[3] or 0.0)), ("Precio Venta ($):", str(prod[4] or 0.0)), ("Stock:", str(prod[5] or 0))]
+        etiquetas = [
+            ("Código / SKU:", prod[0] or ""), 
+            ("Producto:", prod[1] or ""), 
+            ("Categoría:", prod[2] or "GENERAL"),
+            ("Costo Compra ($):", str(prod[3] or 0.0)), 
+            ("Precio Venta ($):", str(prod[4] or 0.0)), 
+            ("Stock:", str(prod[5] or 0))
+        ]
 
         for lbl_txt, val in etiquetas:
             f = ctk.CTkFrame(win, fg_color="transparent")
-            f.pack(fill="x", padx=20, pady=6)
+            f.pack(fill="x", padx=20, pady=4)
             ctk.CTkLabel(f, text=lbl_txt, width=130, anchor="e").pack(side="left", padx=5)
-            ent = ctk.CTkEntry(f, width=200)
+            ent = ctk.CTkEntry(f, width=220)
             ent.insert(0, val)
             ent.pack(side="left", padx=5)
             campos[lbl_txt] = ent
+
+        foto_estado = {"path": prod[6] or ""}
+        
+        f_foto = ctk.CTkFrame(win, fg_color="transparent")
+        f_foto.pack(fill="x", padx=20, pady=6)
+        ctk.CTkLabel(f_foto, text="Fotografía:", width=130, anchor="e").pack(side="left", padx=5)
+
+        lbl_thumb = ctk.CTkLabel(f_foto, text="[Sin Vista Previa]", width=60, height=60)
+        lbl_thumb.pack(side="left", padx=2)
+
+        def actualizar_miniatura():
+            if foto_estado["path"] and os.path.exists(foto_estado["path"]):
+                try:
+                    p_img = Image.open(foto_estado["path"])
+                    p_img = ImageOps.exif_transpose(p_img)
+                    c_img = ctk.CTkImage(light_image=p_img, dark_image=p_img, size=(55, 55))
+                    lbl_thumb.configure(image=c_img, text="")
+                    lbl_thumb.image = c_img
+                except:
+                    lbl_thumb.configure(text="[Error]")
+            else:
+                lbl_thumb.configure(image="", text="[Sin Foto]")
+
+        actualizar_miniatura()
+
+        btns_foto_frame = ctk.CTkFrame(f_foto, fg_color="transparent")
+        btns_foto_frame.pack(side="left", padx=5)
+
+        def cambiar_foto_producto():
+            nueva_ruta = filedialog.askopenfilename(title="Seleccionar foto", filetypes=[("Imágenes", "*.png *.jpg *.jpeg")])
+            if nueva_ruta:
+                foto_estado["path"] = nueva_ruta
+                actualizar_miniatura()
+
+        def rotar_foto_producto():
+            if foto_estado["path"] and os.path.exists(foto_estado["path"]):
+                try:
+                    with Image.open(foto_estado["path"]) as im:
+                        im = ImageOps.exif_transpose(im)
+                        im_rotada = im.rotate(-90, expand=True)
+                        im_rotada.save(foto_estado["path"])
+                    actualizar_miniatura()
+                    messagebox.showinfo("Éxito", "Imagen rotada 90° correctamente.")
+                except Exception as e:
+                    messagebox.showerror("Error", f"No se pudo rotar: {e}")
+            else:
+                messagebox.showwarning("Aviso", "No hay ninguna imagen cargada para rotar.")
+
+        ctk.CTkButton(btns_foto_frame, text="📁 Cambiar", width=95, command=cambiar_foto_producto).pack(pady=2)
+        ctk.CTkButton(btns_foto_frame, text="🔄 Rotar 90°", width=95, fg_color="#ff9800", hover_color="#f57c00", text_color="black", command=rotar_foto_producto).pack(pady=2)
 
         def guardar_edicion():
             try:
@@ -817,11 +1052,14 @@ class AppMiTaFa(ctk.CTk):
 
             conn_u = sqlite3.connect(DB_FILE)
             cur_u = conn_u.cursor()
-            cur_u.execute("""UPDATE inventario SET codigo=?, nombre=?, categoria=?, costo_compra=?, precio=?, stock=? WHERE id=?""",
-                          (limpiar_acentos(campos["Código / SKU:"].get().strip()),
-                           limpiar_acentos(campos["Producto:"].get().strip()),
-                           limpiar_acentos(campos["Categoría:"].get().strip()),
-                           c_val, p_val, s_val, prod_id))
+            cur_u.execute("""
+                UPDATE inventario SET codigo=?, nombre=?, categoria=?, costo_compra=?, precio=?, stock=?, foto_path=? WHERE id=?
+            """, (
+                limpiar_acentos(campos["Código / SKU:"].get().strip()),
+                limpiar_acentos(campos["Producto:"].get().strip()),
+                limpiar_acentos(campos["Categoría:"].get().strip()),
+                c_val, p_val, s_val, foto_estado["path"], prod_id
+            ))
             conn_u.commit()
             conn_u.close()
             self.cargar_datos_inventario()
@@ -875,7 +1113,7 @@ class AppMiTaFa(ctk.CTk):
                     nombre = limpiar_acentos((row.get("Producto") or row.get("Nombre") or row.get("producto") or "").strip())
                     if not nombre:
                         continue
-                    codigo = limpiar_acentos((row.get("Codigo") or row.get("SKU") or "").strip())
+                    codigo = limpiar_acentos((row.get("Codigo") or row.get("SKU") or row.get("QR") or "").strip())
                     categoria = limpiar_acentos((row.get("Categoria") or "GENERAL").strip())
                     try:
                         costo = float(row.get("Costo_Compra") or row.get("Costo") or 0)
@@ -894,10 +1132,7 @@ class AppMiTaFa(ctk.CTk):
             messagebox.showerror("Error al Importar", f"Verifica que el archivo tenga columnas como Producto, Precio, Stock:\n{e}")
 
     def abrir_selector_columnas_inv(self):
-        win = ctk.CTkToplevel(self)
-        win.title("Personalizar Columnas de Inventario")
-        win.geometry("320x340")
-        win.grab_set()
+        win = VentanaModalCentrada(self, "Personalizar Columnas", 320, 340)
 
         ctk.CTkLabel(win, text="Selecciona las columnas visibles:", font=ctk.CTkFont(weight="bold")).pack(pady=10)
         vars_cols = {}
@@ -1259,5 +1494,8 @@ class AppMiTaFa(ctk.CTk):
         self.destroy()
 
 if __name__ == "__main__":
+    # Verificación de actualización en segundo plano al iniciar
+    threading.Thread(target=verificar_actualizacion_automatica, daemon=True).start()
+    
     app = AppMiTaFa()
     app.mainloop()

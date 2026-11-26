@@ -1,7 +1,7 @@
 import sqlite3
 from datetime import datetime
 
-DB_FILE = "mitafa_taller.db"
+DB_FILE = "taller.db"
 
 def inicializar_bd():
     conn = sqlite3.connect(DB_FILE)
@@ -10,7 +10,7 @@ def inicializar_bd():
     cursor.execute('''
         CREATE TABLE IF NOT EXISTS tickets (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
-            fecha TEXT,
+            fecha TEXT DEFAULT (datetime('localtime')),
             cliente TEXT,
             telefono TEXT,
             tipo TEXT,
@@ -21,7 +21,6 @@ def inicializar_bd():
             costo REAL,
             anticipo REAL,
             restante REAL,
-            pago_anticipo TEXT,
             estado TEXT
         )
     ''')
@@ -29,70 +28,68 @@ def inicializar_bd():
     cursor.execute('''
         CREATE TABLE IF NOT EXISTS inventario (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
-            codigo TEXT DEFAULT '',
+            codigo TEXT,
             nombre TEXT,
-            categoria TEXT DEFAULT 'GENERAL',
-            costo_compra REAL DEFAULT 0.0,
+            categoria TEXT,
+            costo_compra REAL,
             precio REAL,
-            stock INTEGER
+            stock INTEGER,
+            foto_path TEXT DEFAULT ''
         )
     ''')
     
-    # Migración segura por si la tabla inventario ya existía sin las nuevas columnas
-    cursor.execute("PRAGMA table_info(inventario)")
-    cols_existentes = [col[1] for col in cursor.fetchall()]
-    if "codigo" not in cols_existentes:
-        cursor.execute("ALTER TABLE inventario ADD COLUMN codigo TEXT DEFAULT ''")
-    if "categoria" not in cols_existentes:
-        cursor.execute("ALTER TABLE inventario ADD COLUMN categoria TEXT DEFAULT 'GENERAL'")
-    if "costo_compra" not in cols_existentes:
-        cursor.execute("ALTER TABLE inventario ADD COLUMN costo_compra REAL DEFAULT 0.0")
+    try:
+        cursor.execute("ALTER TABLE inventario ADD COLUMN foto_path TEXT DEFAULT ''")
+    except sqlite3.OperationalError:
+        pass
 
     cursor.execute('''
         CREATE TABLE IF NOT EXISTS ventas (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
-            fecha TEXT,
+            fecha TEXT DEFAULT (datetime('localtime')),
             productos TEXT,
             monto REAL,
             metodo_pago TEXT
         )
     ''')
+    
     conn.commit()
     conn.close()
 
 def guardar_ticket_bd(datos):
     conn = sqlite3.connect(DB_FILE)
     cursor = conn.cursor()
-    fecha_actual = datetime.now().strftime("%d/%m/%Y %I:%M %p")
-    estado_inicial = "Recibido / En Diagnostico"
     cursor.execute('''
-        INSERT INTO tickets (fecha, cliente, telefono, tipo, marca, modelo, clave, falla, costo, anticipo, restante, pago_anticipo, estado)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO tickets (cliente, telefono, tipo, marca, modelo, clave, falla, costo, anticipo, restante, estado)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Recibido / En Diagnostico')
     ''', (
-        fecha_actual,
-        datos['cliente'],
-        datos['telefono'],
-        datos['tipo'],
-        datos['marca'],
-        datos['modelo'],
-        datos['clave'],
-        datos['falla'],
-        datos['costo'],
-        datos['anticipo'],
-        datos['restante'],
-        datos.get('pago_anticipo', 'EFECTIVO'),
-        estado_inicial
+        datos.get("cliente"),
+        datos.get("telefono", ""),
+        datos.get("tipo", "CELULAR"),
+        datos.get("marca", "SAMSUNG"),
+        datos.get("modelo"),
+        datos.get("clave", ""),
+        datos.get("falla", ""),
+        datos.get("costo", 0.0),
+        datos.get("anticipo", 0.0),
+        datos.get("restante", 0.0)
     ))
     ticket_id = cursor.lastrowid
+    
+    cursor.execute("SELECT fecha FROM tickets WHERE id = ?", (ticket_id,))
+    row = cursor.fetchone()
+    fecha_actual = row[0] if row else datetime.now().strftime("%d/%m/%Y %H:%M")
+    
     conn.commit()
     conn.close()
     return ticket_id, fecha_actual
 
-def registrar_venta_bd(productos_texto, total, metodo):
+def registrar_venta_bd(productos, monto, metodo_pago):
     conn = sqlite3.connect(DB_FILE)
     cursor = conn.cursor()
-    fecha_actual = datetime.now().strftime("%d/%m/%Y %I:%M %p")
-    cursor.execute("INSERT INTO ventas (fecha, productos, monto, metodo_pago) VALUES (?, ?, ?, ?)",
-                   (fecha_actual, productos_texto, total, metodo))
+    cursor.execute('''
+        INSERT INTO ventas (productos, monto, metodo_pago)
+        VALUES (?, ?, ?)
+    ''', (productos, monto, metodo_pago))
     conn.commit()
     conn.close()
