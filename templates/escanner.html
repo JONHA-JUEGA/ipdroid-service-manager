@@ -1,0 +1,185 @@
+MOBILE_SCANNER_TEMPLATE = """
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mi Taller Fácil - Escáner Continuo</title>
+    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+    <style>
+        body { background-color: #080808; color: #FFB300; font-family: sans-serif; margin: 0; padding: 15px; text-align: center; }
+        h2 { font-size: 19px; color: #FFB300; margin-bottom: 5px; }
+        .subtitulo { font-size: 13px; color: #00B0FF; margin-bottom: 15px; }
+        
+        #reader { width: 100%; max-width: 380px; margin: 0 auto 15px auto; border: 2px solid #00FF88; border-radius: 8px; background: #000; overflow: hidden; display: none; }
+        
+        .btn-accion { width: 100%; padding: 15px; background: #00B0FF; color: #fff; border: none; font-weight: bold; border-radius: 8px; font-size: 16px; margin-bottom: 10px; cursor: pointer; text-align: center; display: block; box-sizing: border-box; text-decoration: none; }
+        .btn-guardar { background: #00FF88; color: #000; }
+        .btn-detener { background: #FF1744; color: #fff; display: none; }
+        
+        .status-box { background: #121212; border: 1px solid #333; border-radius: 8px; padding: 15px; margin-top: 15px; font-size: 16px; color: #00FF88; font-weight: bold; min-height: 50px; display: flex; align-items: center; justify-content: center; }
+        .nav-link { display: block; text-align: center; margin-top: 25px; color: #00B0FF; text-decoration: none; font-size: 14px; }
+        
+        .lista-container { background: #121212; border: 1px solid #333; border-radius: 6px; padding: 10px; margin-top: 15px; max-height: 160px; overflow-y: auto; text-align: left; }
+        .codigo-item { display: flex; justify-content: space-between; align-items: center; background: #1a1a1a; padding: 8px 10px; margin-bottom: 5px; border-radius: 4px; font-size: 14px; color: #00FF88; border-left: 4px solid #00FF88; }
+        .btn-eliminar { background: #ff5252; color: white; border: none; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <h2>⚡ Módulo Escáner Inalámbrico</h2>
+    <div class="subtitulo">Mi Taller Fácil - Lote Continuo</div>
+
+    <!-- Visor de cámara en vivo -->
+    <button type="button" id="btn-iniciar" class="btn-accion" onclick="iniciarCamara()">📷 Activar Visor de Cámara</button>
+    <div id="reader"></div>
+    <button type="button" id="btn-apagar" class="btn-accion btn-detener" onclick="apagarCamara()">⏹️ Detener Cámara</button>
+
+    <div class="status-box" id="resultado-estado">
+        Listo para escanear...
+    </div>
+
+    <div style="margin-top: 15px; text-align: left;">
+        <label style="color:#fff; font-size:14px;">Códigos en este Lote (<span id="contador-lote">0</span>):</label>
+        <div class="lista-container" id="lista-codigos">
+            <div style="color: #666; text-align: center; padding: 15px;" id="placeholder-vacio">Aún no hay códigos escaneados</div>
+        </div>
+    </div>
+
+    <a href="/" class="nav-link">🏠 Volver al Menú Principal</a>
+
+    <script>
+        let html5QrCode = null;
+        let escaneando = false;
+        let codigosLote = [];
+        let ultimoDetectado = "";
+        let tiempoUltimo = 0;
+
+        // Sonido BEEP dinámico y vibración del teléfono para confirmación táctil
+        function reproducirBeepYVibrar() {
+            try {
+                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = "sine";
+                osc.frequency.value = 880; 
+                gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.00001, audioCtx.currentTime + 0.15);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.15);
+            } catch(e) {}
+
+            if ("vibrate" in navigator) {
+                navigator.vibrate(100); // Vibración corta de confirmación en el celular
+            }
+        }
+
+        function procesarCodigo(codigo) {
+            codigo = codigo.trim();
+            if (!codigo) return;
+
+            let ahora = Date.now();
+            if (codigo === ultimoDetectado && (ahora - tiempoUltimo < 2000)) {
+                return; // Evita lecturas repetidas por error en el mismo segundo
+            }
+
+            if (codigosLote.includes(codigo)) {
+                document.getElementById('resultado-estado').style.color = '#FFB300';
+                document.getElementById('resultado-estado').innerText = "⚠️ Ya agregado en el lote: " + codigo;
+                return;
+            }
+
+            ultimoDetectado = codigo;
+            tiempoUltimo = ahora;
+
+            // Enviar a Flask mediante API AJAX
+            fetch('/api/escaneo_rapido', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ codigo_barras: codigo })
+            })
+            .then(res => res.json())
+            .then(data => {
+                const caja = document.getElementById('resultado-estado');
+                if (data.status === 'success' || data.status === 'ignored') {
+                    reproducirBeepYVibrar();
+                    codigosLote.push(codigo);
+                    actualizarListaVisual();
+                    caja.style.color = '#00FF88';
+                    caja.innerText = "✔️ " + data.mensaje;
+                } else {
+                    caja.style.color = '#FF1744';
+                    caja.innerText = "❌ " + data.mensaje;
+                }
+            })
+            .catch(err => console.error("Error:", err));
+        }
+
+        function actualizarListaVisual() {
+            const contenedor = document.getElementById('lista-codigos');
+            let htmlItems = "";
+            codigosLote.forEach((cod, idx) => {
+                htmlItems += `<div class="codigo-item"><span>📌 ${cod}</span></div>`;
+            });
+            contenedor.innerHTML = htmlItems || '<div style="color: #666; text-align: center; padding: 15px;" id="placeholder-vacio">Aún no hay códigos escaneados</div>';
+            document.getElementById('contador-lote').innerText = codigosLote.length;
+        }
+
+        function iniciarCamara() {
+            const readerDiv = document.getElementById('reader');
+            readerDiv.style.display = 'block';
+            document.getElementById('btn-iniciar').style.display = 'none';
+            document.getElementById('btn-apagar').style.display = 'block';
+
+            html5QrCode = new Html5Qrcode("reader");
+            
+            // Configuramos restricciones avanzadas para forzar la cámara trasera con enfoque macro continuo
+            const constraints = {
+                facingMode: "environment",
+                advanced: [{ focusMode: "continuous" }]
+            };
+
+            const config = { 
+                fps: 20, 
+                qrbox: { width: 280, height: 140 },
+                aspectRatio: 1.0
+            };
+
+            html5QrCode.start(
+                constraints, 
+                config,
+                (decodedText) => { procesarCodigo(decodedText); },
+                (errorMessage) => {}
+            ).catch(err => {
+                // Intento alternativo estándar si el dispositivo no soporta el parámetro advanced de enfoque
+                html5QrCode.start(
+                    { facingMode: "environment" },
+                    config,
+                    (decodedText) => { procesarCodigo(decodedText); },
+                    (errorMessage) => {}
+                ).catch(e => {
+                    readerDiv.style.display = 'none';
+                    document.getElementById('btn-iniciar').style.display = 'block';
+                    document.getElementById('btn-apagar').style.display = 'none';
+                    alert("No se pudo iniciar la cámara. Verifica los permisos.");
+                });
+            });
+            escaneando = true;
+        }
+
+        function apagarCamara() {
+            if (html5QrCode && escaneando) {
+                html5QrCode.stop().then(() => {
+                    html5QrCode.clear();
+                    document.getElementById('reader').style.display = 'none';
+                    document.getElementById('btn-iniciar').style.display = 'block';
+                    document.getElementById('btn-apagar').style.display = 'none';
+                    escaneando = false;
+                }).catch(err => {});
+            }
+        }
+    </script>
+</body>
+</html>
+"""
