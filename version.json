@@ -1,5 +1,5 @@
 {
-  "version": "1.1",
-  "changelog": "Se agrego soporte para cajon y mejoras en tickets.",
-  "url_exe": "https://raw.githubusercontent.com/JONHA-JUEGA/ipdroid-service-manager/main/MiTaFa.exe"
+  "version": "1.2",
+  "changelog": "Correccion de impresion termica ESC/POS, doble ticket para etiqueta de equipo y botones de reimprimir/eliminar en historial.",
+  "url_exe": "https://github.com/JONHA-JUEGA/ipdroid-service-manager/releases/download/v1.2/MiTallerFacil.exe"
 }
