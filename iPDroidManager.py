@@ -59,8 +59,8 @@ TEMAS_PREDEFINIDOS = {
 
 CONFIG_FILE = "config_mitafa.json"
 DEFAULT_CONFIG = {
-    "nombre_taller": "MTF - Mi Taller Fácil",
-    "subtitulo": "SERVICIO TECNICO Y ACCESORIOS",
+    "nombre_taller": "IP ANDROID",
+    "subtitulo": "SERVICIO TECNICO ESPECIALIZADO",
     "direccion": "COL. JESUS MARIA",
     "telefono_taller": "44-64-00-83-83",
     "logo_path": "",
@@ -138,7 +138,7 @@ class VentanaModalCentrada(ctk.CTkToplevel):
 class AppMiTaFa(ctk.CTk):
     def __init__(self):
         super().__init__()
-        self.title("MTF - Sistema Profesional de Taller y Ventas")
+        self.title("IP ANDROID - Sistema Profesional de Taller y Ventas")
         
         self.cfg = cargar_config()
         registrar_config_callback(lambda: self.cfg)
@@ -428,7 +428,10 @@ class AppMiTaFa(ctk.CTk):
         self.combo_pago_ant.set("EFECTIVO")
         self.entries["pago_anticipo"] = agregar_campo_grid("Método Anticipo:", self.combo_pago_ant)
 
-        self.reg_acento_btn(ctk.CTkButton(left_frame, text="🖨️ REGISTRAR E IMPRIMIR TICKET", font=ctk.CTkFont(weight="bold", size=14), height=45, command=self.enviar_registro_manual)).pack(padx=15, pady=10, fill="x")
+        self.chk_copia_equipo_var = ctk.BooleanVar(value=True)
+        ctk.CTkCheckBox(left_frame, text="Imprimir doble ticket (Copia para etiqueta de equipo)", variable=self.chk_copia_equipo_var).pack(padx=15, pady=2, anchor="w")
+
+        self.reg_acento_btn(ctk.CTkButton(left_frame, text="🖨️ REGISTRAR E IMPRIMIR TICKET", font=ctk.CTkFont(weight="bold", size=14), height=45, command=self.enviar_registro_manual)).pack(padx=15, pady=8, fill="x")
 
         right_frame = self.reg_panel(ctk.CTkFrame(main_reg_frame, border_color="#333", border_width=1))
         right_frame.pack(side="right", fill="both", expand=False, padx=5, pady=5, ipadx=10)
@@ -519,7 +522,15 @@ class AppMiTaFa(ctk.CTk):
                 "modelo_impresora": self.cfg.get("modelo_impresora_taller", "POS-58 (Genérica 58mm)"),
                 "abrir_caja": self.cfg.get("abrir_caja_taller", False)
             }
+            
+            # Imprimir ticket principal para el cliente
             imprimir_ticket_termico(datos, ticket_id, cfg_taller, enlace_qr)
+            
+            # Si se marcó la copia doble, imprimir etiqueta de control para el equipo
+            if self.chk_copia_equipo_var.get():
+                datos_copia = datos.copy()
+                datos_copia['cliente'] = f"[ ETIQUETA EQUIPO ] {datos['cliente']}"
+                imprimir_ticket_termico(datos_copia, ticket_id, cfg_taller, enlace_qr)
             
             win_ok = VentanaModalCentrada(self, "Registro Exitoso", 400, 200)
             ctk.CTkLabel(win_ok, text=f"¡Orden Taller #{ticket_id} impresa!", font=ctk.CTkFont(size=15, weight="bold"), text_color=self.cfg["color_acento"]).pack(pady=20)
@@ -1175,11 +1186,18 @@ class AppMiTaFa(ctk.CTk):
         self.combo_estado.pack(side="left", padx=5)
         self.reg_acento_btn(ctk.CTkButton(status_frame, text="Actualizar Estado", width=120, font=ctk.CTkFont(weight="bold"), command=self.actualizar_estado_equipo)).pack(side="left", padx=5)
 
+        # Panel de botones de acción para la tabla de equipos en [F4]
+        acciones_eq_frame = ctk.CTkFrame(parent, fg_color="transparent")
+        acciones_eq_frame.pack(anchor="center", pady=5)
+
+        ctk.CTkButton(acciones_eq_frame, text="🖨️ Reimprimir Ticket", fg_color="#00897b", text_color="white", font=ctk.CTkFont(weight="bold"), command=self.reimprimir_ticket_seleccionado).pack(side="left", padx=5)
+        ctk.CTkButton(acciones_eq_frame, text="🗑️ Eliminar Orden", fg_color="#ff5252", text_color="white", font=ctk.CTkFont(weight="bold"), command=self.eliminar_equipo_historial).pack(side="left", padx=5)
+
         table_frame = ctk.CTkFrame(parent)
         table_frame.pack(padx=10, pady=5, fill="both", expand=True)
 
         columns = ("ID", "Fecha", "Cliente", "Modelo", "Costo", "Anticipo", "Restante", "Estado")
-        self.tree_eq = ttk.Treeview(table_frame, columns=columns, show="headings", height=12)
+        self.tree_eq = ttk.Treeview(table_frame, columns=columns, show="headings", height=11)
         for col in columns:
             self.tree_eq.heading(col, text=col, anchor="center")
             self.tree_eq.column(col, width=50 if col == "ID" else 110, anchor="center")
@@ -1219,6 +1237,69 @@ class AppMiTaFa(ctk.CTk):
         conn.close()
         messagebox.showinfo("Actualizado", f"Equipo #{ticket_id} actualizado a: {nuevo_estado}")
         self.cargar_datos_equipos()
+
+    def reimprimir_ticket_seleccionado(self):
+        sel = self.tree_eq.selection()
+        if not sel:
+            messagebox.showwarning("Aviso", "Selecciona una orden del historial para reimprimir.")
+            return
+        ticket_id = self.tree_eq.item(sel)['values'][0]
+
+        conn = sqlite3.connect(DB_FILE)
+        cursor = conn.cursor()
+        cursor.execute("SELECT id, fecha, cliente, telefono, tipo, marca, modelo, clave, falla, costo, anticipo, restante, estado FROM tickets WHERE id = ?", (ticket_id,))
+        row = cursor.fetchone()
+        conn.close()
+
+        if not row:
+            messagebox.showerror("Error", "No se encontró la orden en la base de datos.")
+            return
+
+        datos = {
+            "fecha": row[1],
+            "cliente": row[2],
+            "telefono": row[3],
+            "tipo": row[4],
+            "marca": row[5],
+            "modelo": row[6],
+            "clave": row[7],
+            "falla": row[8],
+            "costo": row[9],
+            "anticipo": row[10],
+            "restante": row[11]
+        }
+        enlace_qr = f"http://{obtener_ip_local()}:5000/estado/{ticket_id}"
+
+        cfg_taller = {
+            **self.cfg,
+            "impresora": self.cfg.get("impresora_taller", ""),
+            "modelo_impresora": self.cfg.get("modelo_impresora_taller", "POS-58 (Genérica 58mm)"),
+            "abrir_caja": self.cfg.get("abrir_caja_taller", False)
+        }
+
+        try:
+            imprimir_ticket_termico(datos, ticket_id, cfg_taller, enlace_qr)
+            messagebox.showinfo("Reimpresión", f"Orden #{ticket_id} reimpresa correctamente.")
+        except Exception as e:
+            messagebox.showerror("Error al Imprimir", str(e))
+
+    def eliminar_equipo_historial(self):
+        sel = self.tree_eq.selection()
+        if not sel:
+            messagebox.showwarning("Aviso", "Selecciona una orden para eliminar.")
+            return
+        ticket_id = self.tree_eq.item(sel)['values'][0]
+
+        if not messagebox.askyesno("Confirmar Eliminación", f"¿Estás seguro de eliminar permanentemente la Orden #{ticket_id}?"):
+            return
+
+        conn = sqlite3.connect(DB_FILE)
+        cursor = conn.cursor()
+        cursor.execute("DELETE FROM tickets WHERE id = ?", (ticket_id,))
+        conn.commit()
+        conn.close()
+        self.cargar_datos_equipos()
+        messagebox.showinfo("Eliminado", f"Orden #{ticket_id} eliminada del historial.")
 
     def setup_tab_ventas_hist(self, parent):
         self.reg_acento_texto(ctk.CTkLabel(parent, text="📊 Historial de Ventas y Corte de Caja [F5]", font=ctk.CTkFont(size=16, weight="bold"))).pack(pady=5)
@@ -1486,7 +1567,7 @@ class AppMiTaFa(ctk.CTk):
 
         guardar_config(self.cfg)
         self.aplicar_tema_en_vivo()
-        messagebox.showinfo("Guardado", "¡Ajustes y colores de MTF guardados correctamente!")
+        messagebox.showinfo("Guardado", "¡Ajustes y colores de IP Android guardados correctamente!")
 
     def al_cerrar(self):
         self.cfg["window_geometry"] = self.geometry()
@@ -1494,7 +1575,6 @@ class AppMiTaFa(ctk.CTk):
         self.destroy()
 
 if __name__ == "__main__":
-    # Verificación de actualización en segundo plano al iniciar
     threading.Thread(target=verificar_actualizacion_automatica, daemon=True).start()
     
     app = AppMiTaFa()
