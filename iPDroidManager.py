@@ -21,39 +21,19 @@ ctk.set_default_color_theme("green")
 
 TEMAS_PREDEFINIDOS = {
     "Matrix Green (#00FF88)": {
-        "acento": "#00FF88",
-        "hover": "#005522",
-        "fondo_app": "#080808",
-        "fondo_panel": "#121212",
-        "texto": "#e0e0e0"
+        "acento": "#00FF88", "hover": "#005522", "fondo_app": "#080808", "fondo_panel": "#121212", "texto": "#e0e0e0"
     },
     "Cyber Blue (#00B0FF)": {
-        "acento": "#00B0FF",
-        "hover": "#004466",
-        "fondo_app": "#070b12",
-        "fondo_panel": "#101824",
-        "texto": "#e3f2fd"
+        "acento": "#00B0FF", "hover": "#004466", "fondo_app": "#070b12", "fondo_panel": "#101824", "texto": "#e3f2fd"
     },
     "Neon Cyan (#00E5FF)": {
-        "acento": "#00E5FF",
-        "hover": "#005662",
-        "fondo_app": "#061012",
-        "fondo_panel": "#0f1f24",
-        "texto": "#e0f7fa"
+        "acento": "#00E5FF", "hover": "#005662", "fondo_app": "#061012", "fondo_panel": "#0f1f24", "texto": "#e0f7fa"
     },
     "Electric Amber (#FFB300)": {
-        "acento": "#FFB300",
-        "hover": "#664700",
-        "fondo_app": "#120e07",
-        "fondo_panel": "#1f190e",
-        "texto": "#fff8e1"
+        "acento": "#FFB300", "hover": "#664700", "fondo_app": "#120e07", "fondo_panel": "#1f190e", "texto": "#fff8e1"
     },
     "Crimson Neon (#FF1744)": {
-        "acento": "#FF1744",
-        "hover": "#66091b",
-        "fondo_app": "#120709",
-        "fondo_panel": "#1f0e12",
-        "texto": "#ffebee"
+        "acento": "#FF1744", "hover": "#66091b", "fondo_app": "#120709", "fondo_panel": "#1f0e12", "texto": "#ffebee"
     }
 }
 
@@ -91,13 +71,7 @@ DEFAULT_CONFIG = {
     "color_texto": "#e0e0e0",
 
     "inv_cols_visibles": {
-        "ID": True,
-        "Código": True,
-        "Producto": True,
-        "Categoría": True,
-        "Costo": False,
-        "Precio": True,
-        "Stock": True
+        "ID": True, "Código": True, "Producto": True, "Categoría": True, "Costo": False, "Precio": True, "Stock": True
     },
     "window_geometry": "1250x760"
 }
@@ -159,6 +133,7 @@ class AppMiTaFa(ctk.CTk):
         self.carrito_pos = []
         self.reparaciones_taller = []
         self.pestana_actual = 0
+        self.ultimo_ticket_guardado = None
 
         self.crear_interfaz_matrix()
         self.configurar_atajos_teclado()
@@ -199,34 +174,24 @@ class AppMiTaFa(ctk.CTk):
                 btn.configure(fg_color=fondo_panel, text_color=acento, border_color=acento, hover_color=hover)
 
         for w in self.widgets_acento_texto:
-            try:
-                w.configure(text_color=acento)
-            except:
-                pass
+            try: w.configure(text_color=acento)
+            except: pass
 
         for w in self.widgets_acento_btn:
-            try:
-                w.configure(fg_color=acento, hover_color=hover, text_color="#000000")
-            except:
-                pass
+            try: w.configure(fg_color=acento, hover_color=hover, text_color="#000000")
+            except: pass
 
         for w in self.widgets_acento_borde:
-            try:
-                w.configure(border_color=acento, fg_color=fondo_panel)
-            except:
-                pass
+            try: w.configure(border_color=acento, fg_color=fondo_panel)
+            except: pass
 
         for w in self.widgets_panel:
-            try:
-                w.configure(fg_color=fondo_panel)
-            except:
-                pass
+            try: w.configure(fg_color=fondo_panel)
+            except: pass
 
         if hasattr(self, "settings_tabview"):
-            try:
-                self.settings_tabview.configure(fg_color=fondo_panel, segmented_button_selected_color=acento, segmented_button_selected_hover_color=hover)
-            except:
-                pass
+            try: self.settings_tabview.configure(fg_color=fondo_panel, segmented_button_selected_color=acento, segmented_button_selected_hover_color=hover)
+            except: pass
 
     def seleccionar_preset_tema(self, nombre_tema):
         if nombre_tema in TEMAS_PREDEFINIDOS:
@@ -247,8 +212,7 @@ class AppMiTaFa(ctk.CTk):
             hex_color = resultado[1].upper()
             self.cfg[clave_cfg] = hex_color
             self.cfg["tema_color"] = "Personalizado"
-            if hasattr(self, "combo_tema"):
-                self.combo_tema.set("Personalizado")
+            if hasattr(self, "combo_tema"): self.combo_tema.set("Personalizado")
             self.actualizar_botones_muestra_color()
             self.aplicar_tema_en_vivo()
 
@@ -279,16 +243,9 @@ class AppMiTaFa(ctk.CTk):
 
         for texto, idx in modulos:
             btn = ctk.CTkButton(
-                self.nav_frame, 
-                text=texto, 
-                font=ctk.CTkFont(size=13, weight="bold"),
-                fg_color=fondo_panel,
-                text_color=acento,
-                border_width=2,
-                border_color=acento,
-                height=45,
-                corner_radius=8,
-                command=lambda i=idx: self.cambiar_pestana(i)
+                self.nav_frame, text=texto, font=ctk.CTkFont(size=13, weight="bold"),
+                fg_color=fondo_panel, text_color=acento, border_width=2, border_color=acento,
+                height=45, corner_radius=8, command=lambda i=idx: self.cambiar_pestana(i)
             )
             btn.pack(side="left", fill="both", expand=True, padx=4, pady=10)
             self.botones_nav[idx] = btn
@@ -322,10 +279,9 @@ class AppMiTaFa(ctk.CTk):
         self.frames[index].pack(fill="both", expand=True)
         self.botones_nav[index].configure(fg_color=acento, text_color="#000000")
 
-        if index == 1:
-            self.actualizar_combo_pos()
-        elif index == 2:
-            self.cargar_datos_inventario()
+        if index == 1: self.actualizar_combo_pos()
+        elif index == 2: self.cargar_datos_inventario()
+        elif index == 3: self.cargar_datos_equipos()
 
     def configurar_atajos_teclado(self):
         self.bind("<F1>", lambda e: self.cambiar_pestana(0))
@@ -363,25 +319,37 @@ class AppMiTaFa(ctk.CTk):
             return widget
 
         ent_cliente = ctk.CTkEntry(grid_container, width=300)
-        ent_telefono = ctk.CTkEntry(grid_container, width=300)
+        
+        # Validación estricta de teléfono (máximo 10 dígitos numéricos)
+        def validar_telefono(text):
+            if text == "": return True
+            return text.isdigit() and len(text) <= 10
+            
+        vcmd = (self.register(validar_telefono), '%P')
+        ent_telefono = ctk.CTkEntry(grid_container, width=300, validate='key', validatecommand=vcmd)
+        
         ent_modelo = ctk.CTkEntry(grid_container, width=300)
         ent_clave = ctk.CTkEntry(grid_container, width=300, placeholder_text="Desbloqueo del equipo")
 
-        ent_cliente.bind("<Return>", lambda e: ent_telefono.focus())
-        ent_telefono.bind("<Return>", lambda e: ent_modelo.focus())
-        ent_modelo.bind("<Return>", lambda e: ent_clave.focus())
-
-        self.entries["cliente"] = agregar_campo_grid("Cliente / Dueño:", ent_cliente)
-        self.entries["telefono"] = agregar_campo_grid("Teléfono:", ent_telefono)
-        
         self.combo_tipo = ctk.CTkComboBox(grid_container, values=["CELULAR", "CONSOLA", "LAPTOP / PC", "TABLET / IPAD", "OTRO"], width=300)
         self.combo_tipo.set(self.cfg.get("def_tipo_equipo", "CELULAR"))
-        self.entries["tipo"] = agregar_campo_grid("Tipo de Equipo:", self.combo_tipo)
 
         self.combo_marca = ctk.CTkComboBox(grid_container, values=["APPLE", "SAMSUNG", "MOTOROLA", "XIAOMI", "HUAWEI", "SONY", "NINTENDO", "OTRO"], width=300)
         self.combo_marca.set(self.cfg.get("def_marca", "SAMSUNG"))
-        self.entries["marca"] = agregar_campo_grid("Marca:", self.combo_marca)
 
+        # Cadena de Enter fluida solicitada:
+        # Cliente -> Teléfono -> Tipo -> Marca -> Modelo -> Clave -> Fallas -> Costo -> Anticipo
+        ent_cliente.bind("<Return>", lambda e: ent_telefono.focus())
+        ent_telefono.bind("<Return>", lambda e: self.combo_tipo.focus())
+        self.combo_tipo.bind("<Return>", lambda e: self.combo_marca.focus())
+        self.combo_marca.bind("<Return>", lambda e: ent_modelo.focus())
+        ent_modelo.bind("<Return>", lambda e: ent_clave.focus())
+        ent_clave.bind("<Return>", lambda e: self.ent_precio_rep.focus())
+
+        self.entries["cliente"] = agregar_campo_grid("Cliente / Dueño:", ent_cliente)
+        self.entries["telefono"] = agregar_campo_grid("Teléfono (10 dig):", ent_telefono)
+        self.entries["tipo"] = agregar_campo_grid("Tipo de Equipo:", self.combo_tipo)
+        self.entries["marca"] = agregar_campo_grid("Marca:", self.combo_marca)
         self.entries["modelo"] = agregar_campo_grid("Modelo:", ent_modelo)
         self.entries["clave"] = agregar_campo_grid("Contraseña / PIN:", ent_clave)
 
@@ -401,6 +369,10 @@ class AppMiTaFa(ctk.CTk):
         self.ent_precio_rep = ctk.CTkEntry(sub_rep, placeholder_text="Precio ($)", width=80)
         self.ent_precio_rep.insert(0, "0.00")
         self.ent_precio_rep.pack(side="left", padx=2)
+        
+        # Al enfocar el precio, seleccionar todo en automático para no borrar ceros
+        self.ent_precio_rep.bind("<FocusIn>", lambda e: self.ent_precio_rep.select_range(0, 'end'))
+        self.ent_precio_rep.bind("<Return>", lambda e: self.agregar_reparacion_taller())
 
         self.reg_acento_btn(ctk.CTkButton(sub_rep, text="➕ Agregar", width=70, command=self.agregar_reparacion_taller)).pack(side="left", padx=2)
 
@@ -415,11 +387,11 @@ class AppMiTaFa(ctk.CTk):
 
         ent_costo = ctk.CTkEntry(grid_container, width=300)
         ent_costo.insert(0, "0.00")
-        ent_costo.bind("<FocusIn>", lambda e: ent_costo.delete(0, 'end') if ent_costo.get() == "0.00" else None)
+        ent_costo.bind("<FocusIn>", lambda e: ent_costo.select_range(0, 'end'))
 
         ent_anticipo = ctk.CTkEntry(grid_container, width=300)
         ent_anticipo.insert(0, "0.00")
-        ent_anticipo.bind("<FocusIn>", lambda e: ent_anticipo.delete(0, 'end') if ent_anticipo.get() == "0.00" else None)
+        ent_anticipo.bind("<FocusIn>", lambda e: ent_anticipo.select_range(0, 'end'))
 
         self.entries["costo"] = agregar_campo_grid("Costo Total ($):", ent_costo)
         self.entries["anticipo"] = agregar_campo_grid("Anticipo ($):", ent_anticipo)
@@ -428,10 +400,12 @@ class AppMiTaFa(ctk.CTk):
         self.combo_pago_ant.set("EFECTIVO")
         self.entries["pago_anticipo"] = agregar_campo_grid("Método Anticipo:", self.combo_pago_ant)
 
-        self.chk_copia_equipo_var = ctk.BooleanVar(value=True)
-        ctk.CTkCheckBox(left_frame, text="Imprimir doble ticket (Copia para etiqueta de equipo)", variable=self.chk_copia_equipo_var).pack(padx=15, pady=2, anchor="w")
+        # Botonera de registro y reimpresión manual (ideal para impresoras sin autocorte)
+        btn_reg_frame = ctk.CTkFrame(left_frame, fg_color="transparent")
+        btn_reg_frame.pack(padx=15, pady=10, fill="x")
 
-        self.reg_acento_btn(ctk.CTkButton(left_frame, text="🖨️ REGISTRAR E IMPRIMIR TICKET", font=ctk.CTkFont(weight="bold", size=14), height=45, command=self.enviar_registro_manual)).pack(padx=15, pady=8, fill="x")
+        self.reg_acento_btn(ctk.CTkButton(btn_reg_frame, text="🖨️ REGISTRAR E IMPRIMIR TICKET", font=ctk.CTkFont(weight="bold", size=13), height=42, command=self.enviar_registro_manual)).pack(side="left", fill="x", expand=True, padx=(0, 5))
+        ctk.CTkButton(btn_reg_frame, text="📋 Reimprimir Último", fg_color="#00897b", hover_color="#00695c", text_color="white", font=ctk.CTkFont(weight="bold", size=12), height=42, width=150, command=self.reimprimir_ultimo_ticket_manual).pack(side="right", padx=(5, 0))
 
         right_frame = self.reg_panel(ctk.CTkFrame(main_reg_frame, border_color="#333", border_width=1))
         right_frame.pack(side="right", fill="both", expand=False, padx=5, pady=5, ipadx=10)
@@ -457,11 +431,13 @@ class AppMiTaFa(ctk.CTk):
 
         self.reparaciones_taller.append({"concepto": concepto, "precio": precio})
         self.actualizar_tabla_reparaciones()
+        self.ent_precio_rep.delete(0, 'end')
+        self.ent_precio_rep.insert(0, "0.00")
+        self.entries["costo"].focus()
 
     def quitar_reparacion_taller(self):
         sel = self.tree_reparaciones.selection()
-        if not sel:
-            return
+        if not sel: return
         idx = self.tree_reparaciones.index(sel[0])
         del self.reparaciones_taller[idx]
         self.actualizar_tabla_reparaciones()
@@ -479,6 +455,12 @@ class AppMiTaFa(ctk.CTk):
         self.entries["costo"].insert(0, f"{suma_total:.2f}")
 
     def enviar_registro_manual(self):
+        tel_txt = self.entries["telefono"].get().strip()
+        if len(tel_txt) > 0 and len(tel_txt) != 10:
+            messagebox.showwarning("Aviso", "El número de teléfono debe tener exactamente 10 dígitos.")
+            self.entries["telefono"].focus()
+            return
+
         try:
             costo = float(self.entries["costo"].get().strip() or 0)
             anticipo = float(self.entries["anticipo"].get().strip() or 0)
@@ -496,7 +478,7 @@ class AppMiTaFa(ctk.CTk):
         restante = costo - anticipo
         datos = {
             "cliente": limpiar_acentos(self.entries["cliente"].get().strip()),
-            "telefono": limpiar_acentos(self.entries["telefono"].get().strip()),
+            "telefono": limpiar_acentos(tel_txt),
             "tipo": limpiar_acentos(tipo_eq),
             "marca": limpiar_acentos(marca_eq),
             "modelo": limpiar_acentos(self.entries["modelo"].get().strip()),
@@ -523,19 +505,15 @@ class AppMiTaFa(ctk.CTk):
                 "abrir_caja": self.cfg.get("abrir_caja_taller", False)
             }
             
-            # Imprimir ticket principal para el cliente
+            # Guardar en memoria para reimpresión manual inmediata
+            self.ultimo_ticket_guardado = (datos, ticket_id, cfg_taller, enlace_qr)
+            
+            # Imprimir ticket
             imprimir_ticket_termico(datos, ticket_id, cfg_taller, enlace_qr)
             
-            # Si se marcó la copia doble, imprimir etiqueta de control para el equipo
-            if self.chk_copia_equipo_var.get():
-                datos_copia = datos.copy()
-                datos_copia['cliente'] = f"[ ETIQUETA EQUIPO ] {datos['cliente']}"
-                imprimir_ticket_termico(datos_copia, ticket_id, cfg_taller, enlace_qr)
-            
-            win_ok = VentanaModalCentrada(self, "Registro Exitoso", 400, 200)
+            win_ok = VentanaModalCentrada(self, "Registro Exitoso", 400, 180)
             ctk.CTkLabel(win_ok, text=f"¡Orden Taller #{ticket_id} impresa!", font=ctk.CTkFont(size=15, weight="bold"), text_color=self.cfg["color_acento"]).pack(pady=20)
-            ctk.CTkLabel(win_ok, text=f"Restante a cobrar al entregar: ${restante:.2f}", font=ctk.CTkFont(size=13)).pack(pady=5)
-            ctk.CTkButton(win_ok, text="Aceptar", fg_color=self.cfg["color_acento"], text_color="black", font=ctk.CTkFont(weight="bold"), command=win_ok.destroy).pack(pady=15)
+            ctk.CTkButton(win_ok, text="Aceptar", fg_color=self.cfg["color_acento"], text_color="black", font=ctk.CTkFont(weight="bold"), command=win_ok.destroy).pack(pady=10)
             
             self.entries["cliente"].delete(0, 'end')
             self.entries["telefono"].delete(0, 'end')
@@ -548,6 +526,17 @@ class AppMiTaFa(ctk.CTk):
             self.reparaciones_taller.clear()
             self.actualizar_tabla_reparaciones()
             self.entries["cliente"].focus()
+        except Exception as e:
+            messagebox.showerror("Error", str(e))
+
+    def reimprimir_ultimo_ticket_manual(self):
+        if not self.ultimo_ticket_guardado:
+            messagebox.showwarning("Aviso", "No hay ningún ticket registrado en esta sesión reciente para reimprimir.")
+            return
+        try:
+            datos, ticket_id, cfg_taller, enlace_qr = self.ultimo_ticket_guardado
+            imprimir_ticket_termico(datos, ticket_id, cfg_taller, enlace_qr)
+            messagebox.showinfo("Reimpresión", "Segundo ticket (etiqueta de equipo) enviado a la impresora.")
         except Exception as e:
             messagebox.showerror("Error", str(e))
 
@@ -572,7 +561,7 @@ class AppMiTaFa(ctk.CTk):
         self.ent_cant_pos = ctk.CTkEntry(cant_frame, width=80)
         self.ent_cant_pos.insert(0, "1")
         self.ent_cant_pos.pack(side="left", padx=5)
-        self.ent_cant_pos.bind("<FocusIn>", lambda e: self.ent_cant_pos.delete(0, 'end') if self.ent_cant_pos.get() == "1" else None)
+        self.ent_cant_pos.bind("<FocusIn>", lambda e: self.ent_cant_pos.select_range(0, 'end'))
 
         self.reg_acento_btn(ctk.CTkButton(left_pos, text="➕ Agregar al Carrito", font=ctk.CTkFont(weight="bold"), command=self.agregar_al_carrito)).pack(pady=5)
 
@@ -614,15 +603,11 @@ class AppMiTaFa(ctk.CTk):
         
         prods_nombres = [row[1] for row in self.inventario_cache]
         self.combo_pos_inv.configure(values=prods_nombres if prods_nombres else ["Sin productos"])
-        if prods_nombres:
-            self.combo_pos_inv.set(prods_nombres[0])
-            
+        if prods_nombres: self.combo_pos_inv.set(prods_nombres[0])
         self.actualizar_grid_visual_pos()
 
     def actualizar_grid_visual_pos(self):
-        for w in self.grid_productos_pos.winfo_children():
-            w.destroy()
-
+        for w in self.grid_productos_pos.winfo_children(): w.destroy()
         if not self.inventario_cache:
             ctk.CTkLabel(self.grid_productos_pos, text="No hay productos en inventario", text_color="gray").pack(pady=20)
             return
@@ -630,7 +615,6 @@ class AppMiTaFa(ctk.CTk):
         fila_actual = None
         for i, prod in enumerate(self.inventario_cache):
             prod_id, nombre, precio, foto_path, stock = prod
-            
             if i % 3 == 0:
                 fila_actual = ctk.CTkFrame(self.grid_productos_pos, fg_color="transparent")
                 fila_actual.pack(fill="x", anchor="w", pady=4)
@@ -645,8 +629,7 @@ class AppMiTaFa(ctk.CTk):
                     pil_img = Image.open(foto_path)
                     pil_img = ImageOps.exif_transpose(pil_img)
                     img_ctk = ctk.CTkImage(light_image=pil_img, dark_image=pil_img, size=(45, 45))
-                except:
-                    pass
+                except: pass
 
             if img_ctk:
                 lbl_img = ctk.CTkLabel(card, image=img_ctk, text="")
@@ -659,11 +642,8 @@ class AppMiTaFa(ctk.CTk):
             ctk.CTkLabel(card, text=nombre_corto, font=ctk.CTkFont(size=11, weight="bold")).pack()
             ctk.CTkLabel(card, text=f"${precio:.2f}", font=ctk.CTkFont(size=11), text_color=self.cfg["color_acento"]).pack()
 
-            def al_entrar(e, c=card):
-                c.configure(fg_color="#2b2b2b", border_color=self.cfg["color_acento"])
-            def al_salir(e, c=card):
-                c.configure(fg_color="#1e1e1e", border_color="#333")
-
+            def al_entrar(e, c=card): c.configure(fg_color="#2b2b2b", border_color=self.cfg["color_acento"])
+            def al_salir(e, c=card): c.configure(fg_color="#1e1e1e", border_color="#333")
             def hacer_click_card(n=nombre):
                 self.combo_pos_inv.set(n)
                 self.agregar_al_carrito()
@@ -678,15 +658,11 @@ class AppMiTaFa(ctk.CTk):
 
     def agregar_al_carrito(self):
         prod_sel = self.combo_pos_inv.get()
-        if not prod_sel or prod_sel == "Sin productos":
-            return
-        
+        if not prod_sel or prod_sel == "Sin productos": return
         try:
             cantidad_a_agregar = int(self.ent_cant_pos.get().strip() or 1)
-            if cantidad_a_agregar <= 0:
-                cantidad_a_agregar = 1
-        except ValueError:
-            cantidad_a_agregar = 1
+            if cantidad_a_agregar <= 0: cantidad_a_agregar = 1
+        except ValueError: cantidad_a_agregar = 1
         
         precio_prod = 0.0
         for p in self.inventario_cache:
@@ -704,10 +680,7 @@ class AppMiTaFa(ctk.CTk):
         
         if not encontrado:
             self.carrito_pos.append({
-                "nombre": prod_sel, 
-                "precio": precio_prod, 
-                "cantidad": cantidad_a_agregar, 
-                "subtotal": cantidad_a_agregar * precio_prod
+                "nombre": prod_sel, "precio": precio_prod, "cantidad": cantidad_a_agregar, "subtotal": cantidad_a_agregar * precio_prod
             })
 
         self.ent_cant_pos.delete(0, 'end')
@@ -716,21 +689,17 @@ class AppMiTaFa(ctk.CTk):
 
     def quitar_del_carrito(self):
         sel = self.tree_carrito.selection()
-        if not sel:
-            return
+        if not sel: return
         idx = self.tree_carrito.index(sel[0])
         del self.carrito_pos[idx]
         self.actualizar_vista_carrito()
 
     def actualizar_vista_carrito(self):
-        for row in self.tree_carrito.get_children():
-            self.tree_carrito.delete(row)
-        
+        for row in self.tree_carrito.get_children(): self.tree_carrito.delete(row)
         total = 0.0
         for item in self.carrito_pos:
             self.tree_carrito.insert("", "end", values=(item['nombre'], item['cantidad'], f"${item['subtotal']:.2f}"))
             total += item['subtotal']
-        
         self.lbl_total_carrito.configure(text=f"TOTAL: ${total:.2f}")
 
     def cobrar_carrito_pos(self, metodo):
@@ -748,6 +717,7 @@ class AppMiTaFa(ctk.CTk):
             ent_rec = ctk.CTkEntry(win_cobro, width=200, font=ctk.CTkFont(size=14))
             ent_rec.pack(pady=10)
             ent_rec.focus()
+            ent_rec.bind("<FocusIn>", lambda e: ent_rec.select_range(0, 'end'))
 
             resultado_cobro = {"recibido": None}
 
@@ -766,8 +736,7 @@ class AppMiTaFa(ctk.CTk):
             ctk.CTkButton(win_cobro, text="Confirmar Cobro", fg_color=self.cfg["color_acento"], text_color="black", font=ctk.CTkFont(weight="bold"), command=procesar_cobro).pack(pady=10)
             
             self.wait_window(win_cobro)
-            if resultado_cobro["recibido"] is None:
-                return
+            if resultado_cobro["recibido"] is None: return
             
             recibido = resultado_cobro["recibido"]
             cambio = recibido - total_venta
@@ -780,10 +749,7 @@ class AppMiTaFa(ctk.CTk):
 
         try:
             cfg_pos = {
-                **self.cfg,
-                "impresora": self.cfg.get("impresora_pos", ""),
-                "modelo_impresora": self.cfg.get("modelo_impresora_pos", "POS-58 (Genérica 58mm)"),
-                "abrir_caja": self.cfg.get("abrir_caja_pos", True)
+                **self.cfg, "impresora": self.cfg.get("impresora_pos", ""), "modelo_impresora": self.cfg.get("modelo_impresora_pos", "POS-58 (Genérica 58mm)"), "abrir_caja": self.cfg.get("abrir_caja_pos", True)
             }
             imprimir_ticket_venta(self.carrito_pos, total_venta, metodo, cfg_pos)
             registrar_venta_bd(", ".join([f"{i['cantidad']}x {i['nombre']}" for i in self.carrito_pos]), total_venta, metodo)
@@ -873,26 +839,13 @@ class AppMiTaFa(ctk.CTk):
         self.cargar_datos_inventario()
 
     def construir_tabla_inventario(self):
-        for w in self.inv_table_frame.winfo_children():
-            w.destroy()
-
+        for w in self.inv_table_frame.winfo_children(): w.destroy()
         cols_cfg = self.cfg.get("inv_cols_visibles", DEFAULT_CONFIG["inv_cols_visibles"])
         columnas_activas = [col for col, activo in cols_cfg.items() if activo]
-        if not columnas_activas:
-            columnas_activas = ["ID", "Producto", "Precio", "Stock"]
-
+        if not columnas_activas: columnas_activas = ["ID", "Producto", "Precio", "Stock"]
         self.columnas_inv_actuales = columnas_activas
 
-        anchos = {
-            "ID": 50,
-            "Código": 110,
-            "Producto": 240,
-            "Categoría": 130,
-            "Costo": 90,
-            "Precio": 90,
-            "Stock": 70
-        }
-
+        anchos = {"ID": 50, "Código": 110, "Producto": 240, "Categoría": 130, "Costo": 90, "Precio": 90, "Stock": 70}
         self.tree_inv = ttk.Treeview(self.inv_table_frame, columns=columnas_activas, show="headings", height=13)
         for col in columnas_activas:
             self.tree_inv.heading(col, text=col, anchor="center")
@@ -902,23 +855,16 @@ class AppMiTaFa(ctk.CTk):
         self.tree_inv.pack(side="left", fill="both", expand=True)
 
     def cargar_datos_inventario(self):
-        if not hasattr(self, "tree_inv"):
-            return
-        for row in self.tree_inv.get_children():
-            self.tree_inv.delete(row)
+        if not hasattr(self, "tree_inv"): return
+        for row in self.tree_inv.get_children(): self.tree_inv.delete(row)
 
         conn = sqlite3.connect(DB_FILE)
         cursor = conn.cursor()
         cursor.execute("SELECT id, codigo, nombre, categoria, costo_compra, precio, stock FROM inventario ORDER BY id DESC")
         for row in cursor.fetchall():
             mapa_valores = {
-                "ID": row[0],
-                "Código": row[1] or "-",
-                "Producto": row[2],
-                "Categoría": row[3] or "GENERAL",
-                "Costo": f"${(row[4] or 0.0):.2f}",
-                "Precio": f"${(row[5] or 0.0):.2f}",
-                "Stock": row[6]
+                "ID": row[0], "Código": row[1] or "-", "Producto": row[2], "Categoría": row[3] or "GENERAL",
+                "Costo": f"${(row[4] or 0.0):.2f}", "Precio": f"${(row[5] or 0.0):.2f}", "Stock": row[6]
             }
             valores_fila = [mapa_valores[col] for col in self.columnas_inv_actuales]
             self.tree_inv.insert("", "end", values=valores_fila, iid=str(row[0]))
@@ -945,11 +891,10 @@ class AppMiTaFa(ctk.CTk):
 
         conn = sqlite3.connect(DB_FILE)
         cursor = conn.cursor()
-        
         if cod:
             cursor.execute("SELECT id FROM inventario WHERE codigo = ?", (cod,))
             if cursor.fetchone():
-                if not messagebox.askyesno("Código Duplicado", f"El código/QR '{cod}' ya está registrado.\n¿Deseas agregarlo de todos modos?"):
+                if not messagebox.askyesno("Código Duplicado", f"El código '{cod}' ya está registrado.\n¿Deseas agregarlo?"):
                     conn.close()
                     return
 
@@ -969,7 +914,7 @@ class AppMiTaFa(ctk.CTk):
     def editar_producto_inv(self):
         sel = self.tree_inv.selection()
         if not sel:
-            messagebox.showwarning("Aviso", "Selecciona un producto de la tabla para editar.")
+            messagebox.showwarning("Aviso", "Selecciona un producto para editar.")
             return
         prod_id = int(sel[0])
 
@@ -978,19 +923,13 @@ class AppMiTaFa(ctk.CTk):
         cursor.execute("SELECT codigo, nombre, categoria, costo_compra, precio, stock, foto_path FROM inventario WHERE id = ?", (prod_id,))
         prod = cursor.fetchone()
         conn.close()
-        if not prod:
-            return
+        if not prod: return
 
         win = VentanaModalCentrada(self, f"Editar Producto #{prod_id}", 460, 520)
-
         campos = {}
         etiquetas = [
-            ("Código / SKU:", prod[0] or ""), 
-            ("Producto:", prod[1] or ""), 
-            ("Categoría:", prod[2] or "GENERAL"),
-            ("Costo Compra ($):", str(prod[3] or 0.0)), 
-            ("Precio Venta ($):", str(prod[4] or 0.0)), 
-            ("Stock:", str(prod[5] or 0))
+            ("Código / SKU:", prod[0] or ""), ("Producto:", prod[1] or ""), ("Categoría:", prod[2] or "GENERAL"),
+            ("Costo Compra ($):", str(prod[3] or 0.0)), ("Precio Venta ($):", str(prod[4] or 0.0)), ("Stock:", str(prod[5] or 0))
         ]
 
         for lbl_txt, val in etiquetas:
@@ -1003,7 +942,6 @@ class AppMiTaFa(ctk.CTk):
             campos[lbl_txt] = ent
 
         foto_estado = {"path": prod[6] or ""}
-        
         f_foto = ctk.CTkFrame(win, fg_color="transparent")
         f_foto.pack(fill="x", padx=20, pady=6)
         ctk.CTkLabel(f_foto, text="Fotografía:", width=130, anchor="e").pack(side="left", padx=5)
@@ -1019,13 +957,10 @@ class AppMiTaFa(ctk.CTk):
                     c_img = ctk.CTkImage(light_image=p_img, dark_image=p_img, size=(55, 55))
                     lbl_thumb.configure(image=c_img, text="")
                     lbl_thumb.image = c_img
-                except:
-                    lbl_thumb.configure(text="[Error]")
-            else:
-                lbl_thumb.configure(image="", text="[Sin Foto]")
+                except: lbl_thumb.configure(text="[Error]")
+            else: lbl_thumb.configure(image="", text="[Sin Foto]")
 
         actualizar_miniatura()
-
         btns_foto_frame = ctk.CTkFrame(f_foto, fg_color="transparent")
         btns_foto_frame.pack(side="left", padx=5)
 
@@ -1043,11 +978,8 @@ class AppMiTaFa(ctk.CTk):
                         im_rotada = im.rotate(-90, expand=True)
                         im_rotada.save(foto_estado["path"])
                     actualizar_miniatura()
-                    messagebox.showinfo("Éxito", "Imagen rotada 90° correctamente.")
-                except Exception as e:
-                    messagebox.showerror("Error", f"No se pudo rotar: {e}")
-            else:
-                messagebox.showwarning("Aviso", "No hay ninguna imagen cargada para rotar.")
+                    messagebox.showinfo("Éxito", "Imagen rotada 90°.")
+                except Exception as e: messagebox.showerror("Error", f"No se pudo rotar: {e}")
 
         ctk.CTkButton(btns_foto_frame, text="📁 Cambiar", width=95, command=cambiar_foto_producto).pack(pady=2)
         ctk.CTkButton(btns_foto_frame, text="🔄 Rotar 90°", width=95, fg_color="#ff9800", hover_color="#f57c00", text_color="black", command=rotar_foto_producto).pack(pady=2)
@@ -1063,9 +995,7 @@ class AppMiTaFa(ctk.CTk):
 
             conn_u = sqlite3.connect(DB_FILE)
             cur_u = conn_u.cursor()
-            cur_u.execute("""
-                UPDATE inventario SET codigo=?, nombre=?, categoria=?, costo_compra=?, precio=?, stock=?, foto_path=? WHERE id=?
-            """, (
+            cur_u.execute("UPDATE inventario SET codigo=?, nombre=?, categoria=?, costo_compra=?, precio=?, stock=?, foto_path=? WHERE id=?", (
                 limpiar_acentos(campos["Código / SKU:"].get().strip()),
                 limpiar_acentos(campos["Producto:"].get().strip()),
                 limpiar_acentos(campos["Categoría:"].get().strip()),
@@ -1081,11 +1011,10 @@ class AppMiTaFa(ctk.CTk):
     def eliminar_producto_inv(self):
         sel = self.tree_inv.selection()
         if not sel:
-            messagebox.showwarning("Aviso", "Selecciona un producto para eliminar.")
+            messagebox.showwarning("Aviso", "Selecciona un producto.")
             return
         prod_id = int(sel[0])
-        if not messagebox.askyesno("Confirmar", "¿Eliminar el producto seleccionado del inventario?"):
-            return
+        if not messagebox.askyesno("Confirmar", "¿Eliminar producto?"): return
 
         conn = sqlite3.connect(DB_FILE)
         cursor = conn.cursor()
@@ -1095,9 +1024,8 @@ class AppMiTaFa(ctk.CTk):
         self.cargar_datos_inventario()
 
     def exportar_inventario_csv(self):
-        ruta = filedialog.asksaveasfilename(defaultextension=".csv", filetypes=[("Archivo Excel CSV", "*.csv")], initialfile="Inventario_MTF.csv")
-        if not ruta:
-            return
+        ruta = filedialog.asksaveasfilename(defaultextension=".csv", filetypes=[("CSV", "*.csv")], initialfile="Inventario_MTF.csv")
+        if not ruta: return
         conn = sqlite3.connect(DB_FILE)
         cursor = conn.cursor()
         cursor.execute("SELECT id, codigo, nombre, categoria, costo_compra, precio, stock FROM inventario ORDER BY id ASC")
@@ -1108,12 +1036,11 @@ class AppMiTaFa(ctk.CTk):
             writer = csv.writer(f)
             writer.writerow(["ID", "Codigo", "Producto", "Categoria", "Costo_Compra", "Precio_Venta", "Stock"])
             writer.writerows(filas)
-        messagebox.showinfo("Exportado", f"Inventario exportado correctamente a:\n{ruta}\n\nPuedes abrirlo directamente en Microsoft Excel.")
+        messagebox.showinfo("Exportado", f"Inventario exportado a:\n{ruta}")
 
     def importar_inventario_csv(self):
-        ruta = filedialog.askopenfilename(title="Seleccionar lista CSV / Excel", filetypes=[("Archivos CSV", "*.csv"), ("Todos los archivos", "*.*")])
-        if not ruta:
-            return
+        ruta = filedialog.askopenfilename(title="Seleccionar CSV", filetypes=[("CSV", "*.csv"), ("Todos", "*.*")])
+        if not ruta: return
         try:
             importados = 0
             conn = sqlite3.connect(DB_FILE)
@@ -1121,31 +1048,27 @@ class AppMiTaFa(ctk.CTk):
             with open(ruta, "r", encoding="utf-8-sig") as f:
                 reader = csv.DictReader(f)
                 for row in reader:
-                    nombre = limpiar_acentos((row.get("Producto") or row.get("Nombre") or row.get("producto") or "").strip())
-                    if not nombre:
-                        continue
-                    codigo = limpiar_acentos((row.get("Codigo") or row.get("SKU") or row.get("QR") or "").strip())
+                    nombre = limpiar_acentos((row.get("Producto") or row.get("Nombre") or "").strip())
+                    if not nombre: continue
+                    codigo = limpiar_acentos((row.get("Codigo") or row.get("SKU") or "").strip())
                     categoria = limpiar_acentos((row.get("Categoria") or "GENERAL").strip())
                     try:
                         costo = float(row.get("Costo_Compra") or row.get("Costo") or 0)
                         precio = float(row.get("Precio_Venta") or row.get("Precio") or 0)
                         stock = int(float(row.get("Stock") or 0))
-                    except ValueError:
-                        continue
+                    except ValueError: continue
                     cursor.execute("INSERT INTO inventario (codigo, nombre, categoria, costo_compra, precio, stock) VALUES (?, ?, ?, ?, ?, ?)",
                                    (codigo, nombre, categoria, costo, precio, stock))
                     importados += 1
             conn.commit()
             conn.close()
             self.cargar_datos_inventario()
-            messagebox.showinfo("Importación Completa", f"Se importaron {importados} productos al inventario.")
-        except Exception as e:
-            messagebox.showerror("Error al Importar", f"Verifica que el archivo tenga columnas como Producto, Precio, Stock:\n{e}")
+            messagebox.showinfo("Importación", f"Se importaron {importados} productos.")
+        except Exception as e: messagebox.showerror("Error", str(e))
 
     def abrir_selector_columnas_inv(self):
         win = VentanaModalCentrada(self, "Personalizar Columnas", 320, 340)
-
-        ctk.CTkLabel(win, text="Selecciona las columnas visibles:", font=ctk.CTkFont(weight="bold")).pack(pady=10)
+        ctk.CTkLabel(win, text="Selecciona columnas visibles:", font=ctk.CTkFont(weight="bold")).pack(pady=10)
         vars_cols = {}
         cols_actuales = self.cfg.get("inv_cols_visibles", DEFAULT_CONFIG["inv_cols_visibles"])
 
@@ -1155,14 +1078,13 @@ class AppMiTaFa(ctk.CTk):
             vars_cols[col] = var
 
         def aplicar_cols():
-            for col, var in vars_cols.items():
-                self.cfg["inv_cols_visibles"][col] = var.get()
+            for col, var in vars_cols.items(): self.cfg["inv_cols_visibles"][col] = var.get()
             guardar_config(self.cfg)
             self.construir_tabla_inventario()
             self.cargar_datos_inventario()
             win.destroy()
 
-        ctk.CTkButton(win, text="Aplicar Columnas", fg_color=self.cfg["color_acento"], text_color="black", font=ctk.CTkFont(weight="bold"), command=aplicar_cols).pack(pady=15)
+        ctk.CTkButton(win, text="Aplicar", fg_color=self.cfg["color_acento"], text_color="black", font=ctk.CTkFont(weight="bold"), command=aplicar_cols).pack(pady=15)
 
     def setup_tab_equipos(self, parent):
         self.reg_acento_texto(ctk.CTkLabel(parent, text="📂 Historial de Equipos [F4]", font=ctk.CTkFont(size=16, weight="bold"))).pack(pady=5)
@@ -1186,7 +1108,6 @@ class AppMiTaFa(ctk.CTk):
         self.combo_estado.pack(side="left", padx=5)
         self.reg_acento_btn(ctk.CTkButton(status_frame, text="Actualizar Estado", width=120, font=ctk.CTkFont(weight="bold"), command=self.actualizar_estado_equipo)).pack(side="left", padx=5)
 
-        # Panel de botones de acción para la tabla de equipos en [F4]
         acciones_eq_frame = ctk.CTkFrame(parent, fg_color="transparent")
         acciones_eq_frame.pack(anchor="center", pady=5)
 
@@ -1206,9 +1127,7 @@ class AppMiTaFa(ctk.CTk):
         self.cargar_datos_equipos()
 
     def cargar_datos_equipos(self):
-        for row in self.tree_eq.get_children():
-            self.tree_eq.delete(row)
-
+        for row in self.tree_eq.get_children(): self.tree_eq.delete(row)
         query = self.ent_buscar_eq.get().strip()
         conn = sqlite3.connect(DB_FILE)
         cursor = conn.cursor()
@@ -1241,7 +1160,7 @@ class AppMiTaFa(ctk.CTk):
     def reimprimir_ticket_seleccionado(self):
         sel = self.tree_eq.selection()
         if not sel:
-            messagebox.showwarning("Aviso", "Selecciona una orden del historial para reimprimir.")
+            messagebox.showwarning("Aviso", "Selecciona una orden del historial.")
             return
         ticket_id = self.tree_eq.item(sel)['values'][0]
 
@@ -1251,47 +1170,26 @@ class AppMiTaFa(ctk.CTk):
         row = cursor.fetchone()
         conn.close()
 
-        if not row:
-            messagebox.showerror("Error", "No se encontró la orden en la base de datos.")
-            return
-
+        if not row: return
         datos = {
-            "fecha": row[1],
-            "cliente": row[2],
-            "telefono": row[3],
-            "tipo": row[4],
-            "marca": row[5],
-            "modelo": row[6],
-            "clave": row[7],
-            "falla": row[8],
-            "costo": row[9],
-            "anticipo": row[10],
-            "restante": row[11]
+            "fecha": row[1], "cliente": row[2], "telefono": row[3], "tipo": row[4], "marca": row[5],
+            "modelo": row[6], "clave": row[7], "falla": row[8], "costo": row[9], "anticipo": row[10], "restante": row[11]
         }
         enlace_qr = f"http://{obtener_ip_local()}:5000/estado/{ticket_id}"
-
-        cfg_taller = {
-            **self.cfg,
-            "impresora": self.cfg.get("impresora_taller", ""),
-            "modelo_impresora": self.cfg.get("modelo_impresora_taller", "POS-58 (Genérica 58mm)"),
-            "abrir_caja": self.cfg.get("abrir_caja_taller", False)
-        }
+        cfg_taller = {**self.cfg, "impresora": self.cfg.get("impresora_taller", ""), "modelo_impresora": self.cfg.get("modelo_impresora_taller", "POS-58 (Genérica 58mm)")}
 
         try:
             imprimir_ticket_termico(datos, ticket_id, cfg_taller, enlace_qr)
-            messagebox.showinfo("Reimpresión", f"Orden #{ticket_id} reimpresa correctamente.")
-        except Exception as e:
-            messagebox.showerror("Error al Imprimir", str(e))
+            messagebox.showinfo("Reimpresión", f"Orden #{ticket_id} reimpresa.")
+        except Exception as e: messagebox.showerror("Error", str(e))
 
     def eliminar_equipo_historial(self):
         sel = self.tree_eq.selection()
         if not sel:
-            messagebox.showwarning("Aviso", "Selecciona una orden para eliminar.")
+            messagebox.showwarning("Aviso", "Selecciona una orden.")
             return
         ticket_id = self.tree_eq.item(sel)['values'][0]
-
-        if not messagebox.askyesno("Confirmar Eliminación", f"¿Estás seguro de eliminar permanentemente la Orden #{ticket_id}?"):
-            return
+        if not messagebox.askyesno("Confirmar", f"¿Eliminar Orden #{ticket_id}?"): return
 
         conn = sqlite3.connect(DB_FILE)
         cursor = conn.cursor()
@@ -1299,11 +1197,10 @@ class AppMiTaFa(ctk.CTk):
         conn.commit()
         conn.close()
         self.cargar_datos_equipos()
-        messagebox.showinfo("Eliminado", f"Orden #{ticket_id} eliminada del historial.")
+        messagebox.showinfo("Eliminado", f"Orden #{ticket_id} eliminada.")
 
     def setup_tab_ventas_hist(self, parent):
         self.reg_acento_texto(ctk.CTkLabel(parent, text="📊 Historial de Ventas y Corte de Caja [F5]", font=ctk.CTkFont(size=16, weight="bold"))).pack(pady=5)
-
         self.reg_acento_btn(ctk.CTkButton(parent, text="💵 GENERAR CORTE DE CAJA DIARIO", font=ctk.CTkFont(weight="bold", size=14), height=45, command=self.generar_corte_caja)).pack(pady=10)
 
         table_frame = ctk.CTkFrame(parent)
@@ -1319,8 +1216,7 @@ class AppMiTaFa(ctk.CTk):
         self.cargar_datos_ventas()
 
     def cargar_datos_ventas(self):
-        for row in self.tree_ventas.get_children():
-            self.tree_ventas.delete(row)
+        for row in self.tree_ventas.get_children(): self.tree_ventas.delete(row)
         conn = sqlite3.connect(DB_FILE)
         cursor = conn.cursor()
         cursor.execute("SELECT id, fecha, productos, monto, metodo_pago FROM ventas ORDER BY id DESC")
@@ -1340,22 +1236,20 @@ class AppMiTaFa(ctk.CTk):
         cursor.execute("SELECT COUNT(*), SUM(monto) FROM ventas WHERE fecha LIKE ?", (f"{fecha_hoy}%",))
         res_v = cursor.fetchone()
         ventas_num, tot_ventas = res_v[0] or 0, res_v[1] or 0.0
-        
         conn.close()
 
         total = tot_taller + tot_ventas
         mensaje = (
             f"=== CORTE DE CAJA DIARIO ({fecha_hoy}) ===\n\n"
-            f"🛠️ Reparaciones Recibidas: {reps} (${tot_taller:.2f})\n"
-            f"⚡ Ventas de Accesorios: {ventas_num} (${tot_ventas:.2f})\n"
+            f"🛠️ Reparaciones: {reps} (${tot_taller:.2f})\n"
+            f"⚡ Ventas Accesorios: {ventas_num} (${tot_ventas:.2f})\n"
             f"----------------------------------------\n"
             f"💵 TOTAL EN CAJA:  ${total:.2f}"
         )
-        messagebox.showinfo("Corte de Caja MTF", mensaje)
+        messagebox.showinfo("Corte de Caja", mensaje)
 
     def setup_tab_settings(self, parent):
         self.reg_acento_texto(ctk.CTkLabel(parent, text="⚙️ Centro de Configuración y Ajustes [F6]", font=ctk.CTkFont(size=16, weight="bold"))).pack(pady=5)
-
         self.settings_tabview = ctk.CTkTabview(parent, fg_color=self.cfg["color_fondo_panel"], segmented_button_selected_color=self.cfg["color_acento"])
         self.settings_tabview.pack(padx=10, pady=5, fill="both", expand=True)
 
@@ -1417,25 +1311,19 @@ class AppMiTaFa(ctk.CTk):
         opciones_temas = list(TEMAS_PREDEFINIDOS.keys()) + ["Personalizado"]
         self.combo_tema = ctk.CTkComboBox(f_tema, values=opciones_temas, width=300, command=self.seleccionar_preset_tema)
         self.combo_tema.set(self.cfg.get("tema_color", "Matrix Green (#00FF88)"))
-        agregar_ajuste_grid(f_tema, "Tema Predefinido (Cambio en Vivo):", self.combo_tema, cnt_tema)
+        agregar_ajuste_grid(f_tema, "Tema Predefinido:", self.combo_tema, cnt_tema)
 
-        self.btn_pick_acento = ctk.CTkButton(f_tema, text=self.cfg["color_acento"], fg_color=self.cfg["color_acento"], text_color="black", width=200,
-                                             command=lambda: self.elegir_color_individual("color_acento", "Color Principal / Neón"))
+        self.btn_pick_acento = ctk.CTkButton(f_tema, text=self.cfg["color_acento"], fg_color=self.cfg["color_acento"], text_color="black", width=200, command=lambda: self.elegir_color_individual("color_acento", "Color Principal"))
         agregar_ajuste_grid(f_tema, "Color Principal / Neón:", self.btn_pick_acento, cnt_tema)
 
-        self.btn_pick_hover = ctk.CTkButton(f_tema, text=self.cfg["color_hover"], fg_color=self.cfg["color_hover"], text_color="white", width=200,
-                                            command=lambda: self.elegir_color_individual("color_hover", "Color Secundario / Hover"))
+        self.btn_pick_hover = ctk.CTkButton(f_tema, text=self.cfg["color_hover"], fg_color=self.cfg["color_hover"], text_color="white", width=200, command=lambda: self.elegir_color_individual("color_hover", "Color Hover"))
         agregar_ajuste_grid(f_tema, "Color Secundario / Hover:", self.btn_pick_hover, cnt_tema)
 
-        self.btn_pick_app = ctk.CTkButton(f_tema, text=self.cfg["color_fondo_app"], fg_color=self.cfg["color_fondo_app"], text_color="white", width=200,
-                                          command=lambda: self.elegir_color_individual("color_fondo_app", "Fondo General de Ventana"))
+        self.btn_pick_app = ctk.CTkButton(f_tema, text=self.cfg["color_fondo_app"], fg_color=self.cfg["color_fondo_app"], text_color="white", width=200, command=lambda: self.elegir_color_individual("color_fondo_app", "Fondo App"))
         agregar_ajuste_grid(f_tema, "Fondo General de Ventana:", self.btn_pick_app, cnt_tema)
 
-        self.btn_pick_panel = ctk.CTkButton(f_tema, text=self.cfg["color_fondo_panel"], fg_color=self.cfg["color_fondo_panel"], text_color="white", width=200,
-                                            command=lambda: self.elegir_color_individual("color_fondo_panel", "Fondo de Tarjetas / Paneles"))
+        self.btn_pick_panel = ctk.CTkButton(f_tema, text=self.cfg["color_fondo_panel"], fg_color=self.cfg["color_fondo_panel"], text_color="white", width=200, command=lambda: self.elegir_color_individual("color_fondo_panel", "Fondo Panel"))
         agregar_ajuste_grid(f_tema, "Fondo de Tarjetas / Paneles:", self.btn_pick_panel, cnt_tema)
-
-        ctk.CTkLabel(f_tema, text="Los cambios de color se aplican al momento. Pulsa 'Guardar Configuración' abajo para conservarlos.", text_color="gray").grid(row=cnt_tema[0], column=0, columnspan=2, pady=10)
 
         f_tt = crear_frame_grid_ajuste(sub_ticket_taller)
         cnt_tt = [0]
@@ -1448,8 +1336,7 @@ class AppMiTaFa(ctk.CTk):
 
         impresoras = [p[2] for p in win32print.EnumPrinters(win32print.PRINTER_ENUM_LOCAL | win32print.PRINTER_ENUM_CONNECTIONS)]
         self.combo_imp_taller = ctk.CTkComboBox(f_tt, values=impresoras if impresoras else ["Sin impresoras"], width=300)
-        if self.cfg.get("impresora_taller") in impresoras:
-            self.combo_imp_taller.set(self.cfg.get("impresora_taller"))
+        if self.cfg.get("impresora_taller") in impresoras: self.combo_imp_taller.set(self.cfg.get("impresora_taller"))
         agregar_ajuste_grid(f_tt, "Impresora Taller:", self.combo_imp_taller, cnt_tt)
 
         self.combo_modelo_taller = ctk.CTkComboBox(f_tt, values=["POS-58 (Genérica 58mm)", "POS-80 (Genérica 80mm)", "EPSON TM-T20II / TM-T88"], width=300)
@@ -1457,8 +1344,7 @@ class AppMiTaFa(ctk.CTk):
         agregar_ajuste_grid(f_tt, "Modelo Impresora Taller:", self.combo_modelo_taller, cnt_tt)
 
         self.chk_caja_taller_var = ctk.BooleanVar(value=self.cfg.get("abrir_caja_taller", False))
-        chk_cj_t = ctk.CTkCheckBox(f_tt, text="Abrir cajón de dinero automáticamente al registrar taller", variable=self.chk_caja_taller_var)
-        chk_cj_t.grid(row=cnt_tt[0], column=0, columnspan=2, pady=10)
+        ctk.CTkCheckBox(f_tt, text="Abrir cajón de dinero automáticamente al registrar taller", variable=self.chk_caja_taller_var).grid(row=cnt_tt[0], column=0, columnspan=2, pady=10)
 
         f_tp = crear_frame_grid_ajuste(sub_ticket_pos)
         cnt_tp = [0]
@@ -1470,8 +1356,7 @@ class AppMiTaFa(ctk.CTk):
         cnt_tp[0] += 1
 
         self.combo_imp_pos = ctk.CTkComboBox(f_tp, values=impresoras if impresoras else ["Sin impresoras"], width=300)
-        if self.cfg.get("impresora_pos") in impresoras:
-            self.combo_imp_pos.set(self.cfg.get("impresora_pos"))
+        if self.cfg.get("impresora_pos") in impresoras: self.combo_imp_pos.set(self.cfg.get("impresora_pos"))
         agregar_ajuste_grid(f_tp, "Impresora POS:", self.combo_imp_pos, cnt_tp)
 
         self.combo_modelo_pos = ctk.CTkComboBox(f_tp, values=["POS-58 (Genérica 58mm)", "POS-80 (Genérica 80mm)", "EPSON TM-T20II / TM-T88"], width=300)
@@ -1479,8 +1364,7 @@ class AppMiTaFa(ctk.CTk):
         agregar_ajuste_grid(f_tp, "Modelo Impresora POS:", self.combo_modelo_pos, cnt_tp)
 
         self.chk_caja_pos_var = ctk.BooleanVar(value=self.cfg.get("abrir_caja_pos", True))
-        chk_cj_p = ctk.CTkCheckBox(f_tp, text="Abrir cajón de dinero automáticamente al cobrar POS", variable=self.chk_caja_pos_var)
-        chk_cj_p.grid(row=cnt_tp[0], column=0, columnspan=2, pady=10)
+        ctk.CTkCheckBox(f_tp, text="Abrir cajón de dinero automáticamente al cobrar POS", variable=self.chk_caja_pos_var).grid(row=cnt_tp[0], column=0, columnspan=2, pady=10)
 
         f_rec = crear_frame_grid_ajuste(sub_recepcion)
         cnt_rec = [0]
@@ -1495,8 +1379,7 @@ class AppMiTaFa(ctk.CTk):
         f_pos_aj = crear_frame_grid_ajuste(sub_pos_ajustes)
         cnt_paj = [0]
         self.chk_escaner_var = ctk.BooleanVar(value=self.cfg.get("modo_escaner_rapido", True))
-        chk_esc = ctk.CTkCheckBox(f_pos_aj, text="Habilitar enfoque rápido en buscador de inventario POS", variable=self.chk_escaner_var)
-        chk_esc.grid(row=cnt_paj[0], column=0, columnspan=2, pady=10)
+        ctk.CTkCheckBox(f_pos_aj, text="Habilitar enfoque rápido en buscador de inventario POS", variable=self.chk_escaner_var).grid(row=cnt_paj[0], column=0, columnspan=2, pady=10)
 
         f_inv = crear_frame_grid_ajuste(sub_inventario)
         cnt_inv = [0]
@@ -1505,35 +1388,32 @@ class AppMiTaFa(ctk.CTk):
         agregar_ajuste_grid(f_inv, "Umbral de Alerta de Stock Bajo:", self.ent_stock_bajo, cnt_inv)
 
         self.chk_autosku_var = ctk.BooleanVar(value=self.cfg.get("auto_sku", True))
-        chk_sku = ctk.CTkCheckBox(f_inv, text="Generar IDs secuenciales automáticos para nuevos productos", variable=self.chk_autosku_var)
-        chk_sku.grid(row=cnt_inv[0], column=0, columnspan=2, pady=8)
+        ctk.CTkCheckBox(f_inv, text="Generar IDs automáticos para nuevos productos", variable=self.chk_autosku_var).grid(row=cnt_inv[0], column=0, columnspan=2, pady=8)
         cnt_inv[0] += 1
 
-        ctk.CTkButton(f_inv, text="⚙️ Configurar Columnas Visibles de Inventario", command=self.abrir_selector_columnas_inv).grid(row=cnt_inv[0], column=0, columnspan=2, pady=8)
+        ctk.CTkButton(f_inv, text="⚙️ Configurar Columnas Visibles", command=self.abrir_selector_columnas_inv).grid(row=cnt_inv[0], column=0, columnspan=2, pady=8)
 
         f_hist = crear_frame_grid_ajuste(sub_historial)
         cnt_hist = [0]
         self.combo_filtro_dias = ctk.CTkComboBox(f_hist, values=["Todos", "Hoy", "Últimos 7 días", "Último Mes"], width=300)
         self.combo_filtro_dias.set(self.cfg.get("filtro_historial_dias", "Todos"))
-        agregar_ajuste_grid(f_hist, "Filtro Temporal Inicial en Historial:", self.combo_filtro_dias, cnt_hist)
+        agregar_ajuste_grid(f_hist, "Filtro Temporal en Historial:", self.combo_filtro_dias, cnt_hist)
 
         self.reg_acento_btn(ctk.CTkButton(parent, text="💾 GUARDAR CONFIGURACIÓN GENERAL", font=ctk.CTkFont(weight="bold", size=14), height=45, command=self.guardar_ajustes)).pack(pady=10)
 
     def seleccionar_logo(self):
-        file_path = filedialog.askopenfilename(title="Seleccionar logotipo", filetypes=[("Archivos de Imagen", "*.png *.bmp")])
-        if not file_path:
-            return
+        file_path = filedialog.askopenfilename(title="Seleccionar logotipo", filetypes=[("Imágenes", "*.png *.bmp")])
+        if not file_path: return
         try:
             img = Image.open(file_path)
             w, h = img.size
             if w != 384:
-                if not messagebox.askyesno("Advertencia de Tamaño", f"El ancho de tu imagen es de {w}px.\nSe recomienda un ancho exacto de 384 píxeles para 58mm.\n\n¿Deseas seleccionarla de todos modos?"):
+                if not messagebox.askyesno("Advertencia de Tamaño", f"El ancho de tu imagen es de {w}px.\nSe recomienda un ancho exacto de 384 píxeles para 58mm.\n\n¿Deseas seleccionarla?"):
                     return
             self.cfg["logo_path"] = file_path
             self.lbl_logo_path.configure(text=file_path)
             messagebox.showinfo("Éxito", "Logotipo cargado y validado correctamente.")
-        except Exception as e:
-            messagebox.showerror("Error", f"No se pudo leer la imagen:\n{e}")
+        except Exception as e: messagebox.showerror("Error", f"No se pudo leer la imagen:\n{e}")
 
     def guardar_ajustes(self):
         self.cfg["nombre_taller"] = self.ent_taller.get().strip()
@@ -1541,7 +1421,6 @@ class AppMiTaFa(ctk.CTk):
         self.cfg["direccion"] = self.ent_dir.get().strip()
         self.cfg["telefono_taller"] = self.ent_tel_taller.get().strip()
         self.cfg["imprimir_grafico"] = self.chk_grafico_var.get()
-        
         self.cfg["tema_color"] = self.combo_tema.get()
 
         self.cfg["politica_taller"] = self.txt_pol_taller.get("0.0", "end-1c").strip()
@@ -1560,14 +1439,12 @@ class AppMiTaFa(ctk.CTk):
         self.cfg["auto_sku"] = self.chk_autosku_var.get()
         self.cfg["filtro_historial_dias"] = self.combo_filtro_dias.get()
 
-        try:
-            self.cfg["alerta_stock_bajo"] = int(self.ent_stock_bajo.get().strip() or 5)
-        except ValueError:
-            self.cfg["alerta_stock_bajo"] = 5
+        try: self.cfg["alerta_stock_bajo"] = int(self.ent_stock_bajo.get().strip() or 5)
+        except ValueError: self.cfg["alerta_stock_bajo"] = 5
 
         guardar_config(self.cfg)
         self.aplicar_tema_en_vivo()
-        messagebox.showinfo("Guardado", "¡Ajustes y colores de IP Android guardados correctamente!")
+        messagebox.showinfo("Guardado", "¡Ajustes de IP Android guardados correctamente!")
 
     def al_cerrar(self):
         self.cfg["window_geometry"] = self.geometry()
@@ -1576,6 +1453,5 @@ class AppMiTaFa(ctk.CTk):
 
 if __name__ == "__main__":
     threading.Thread(target=verificar_actualizacion_automatica, daemon=True).start()
-    
     app = AppMiTaFa()
     app.mainloop()
