@@ -1,5 +1,5 @@
 {
-  "version": "1.2",
-  "changelog": "Correccion de impresion termica, validacion estricta de telefono a 10 digitos, boton manual de reimpresion y flujo con tecla Enter.",
-  "url_exe": "https://github.com/JONHA-JUEGA/ipdroid-service-manager/releases/download/v1.2/MiTallerFacil.exe"
+  "version": "1.3",
+  "changelog": "Actualizacion a IP Android con flujo por Enter, validacion de telefono, boton de reimpresion manual y correccion de logotipo termico.",
+  "url_exe": "https://github.com/JONHA-JUEGA/ipdroid-service-manager/releases/download/v1.3/MiTallerFacil.exe"
 }
