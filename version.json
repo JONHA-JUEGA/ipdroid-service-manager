@@ -1,5 +1,5 @@
 {
   "version": "1.2",
-  "changelog": "Correccion de impresion termica ESC/POS, doble ticket para etiqueta de equipo y botones de reimprimir/eliminar en historial.",
+  "changelog": "Correccion de impresion termica, validacion estricta de telefono a 10 digitos, boton manual de reimpresion y flujo con tecla Enter.",
   "url_exe": "https://github.com/JONHA-JUEGA/ipdroid-service-manager/releases/download/v1.2/MiTallerFacil.exe"
 }
